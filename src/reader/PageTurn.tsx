@@ -85,7 +85,7 @@ function Sheen({ hinge }: { hinge: 'left' | 'right' }) {
     <div
       className="leaf-sheen"
       style={{
-        background: `linear-gradient(${hinge === 'left' ? '90deg' : '270deg'}, rgba(255,236,204,0.0) 0%, rgba(255,236,204,0.55) 3%, rgba(255,226,186,0.18) 11%, rgba(255,226,186,0) 26%, rgba(255,240,220,0.10) 58%, rgba(255,240,220,0) 74%)`,
+        background: `linear-gradient(${hinge === 'left' ? '90deg' : '270deg'}, rgba(255,236,204,0.0) 0%, rgba(255,236,204,0.28) 3%, rgba(255,226,186,0.1) 11%, rgba(255,226,186,0) 26%, rgba(255,240,220,0.10) 58%, rgba(255,240,220,0) 74%)`,
       }}
     />
   );
