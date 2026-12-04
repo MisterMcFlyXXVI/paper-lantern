@@ -473,17 +473,30 @@ export function Reader({ bookId }: { bookId: string }) {
   showHintRef.current = showHint;
   const setTwoPages = (two: boolean) => {
     setTurn(null);
+    pokeHud();
     if (!landscape) {
-      showHint('Turn your device sideways to see two pages side by side');
+      showHint('↻ Turn your device sideways to see two pages side by side');
       return;
     }
     if (two && !pairable) {
       showHint('These pages are already full two-page spreads, so each one fills the screen on its own');
       return;
     }
-    if (two === spread) return;
+    if (two === spread) {
+      showHint(two ? 'Already showing two pages side by side' : 'Already showing one page at a time');
+      return;
+    }
+    // On the cover (or the bookplate before it) both views look alike, because the
+    // cover stands alone like a real book. Going to two pages there would seem to do
+    // nothing, so open the book to its first pair of facing pages instead.
+    const coverIx = Math.max(0, pages?.findIndex((p) => p.kind !== 'bookplate') ?? 0);
+    const here = views[viewIx]?.[0] ?? 0;
+    const firstPair = coverIx + 1;
+    if (two && coverSolo && here <= coverIx && pages && firstPair < pages.length) {
+      pageRef.current = firstPair;
+      showHint(`The cover stands on its own, like a real book — here are pages ${firstPair + 1}–${Math.min(firstPair + 2, pages.length)}`);
+    } else showHint(two ? 'Two pages side by side' : 'One page at a time');
     void db.books.update(bookId, { spreadMode: two ? 'spread' : 'single' });
-    pokeHud();
   };
   /** Wrong pages facing each other? Shift every pair by one page. */
   const shiftPairs = () => {
@@ -756,7 +769,7 @@ export function Reader({ bookId }: { bookId: string }) {
 
       {hint && (
         <div className="pointer-events-none fixed inset-x-0 top-1/2 z-50 flex -translate-y-1/2 justify-center px-6" role="status">
-          <span className="rounded-2xl bg-black/80 px-5 py-3 text-center text-sm text-parchment shadow-xl ring-1 ring-white/10">↻ {hint}</span>
+          <span className="rounded-2xl bg-black/80 px-5 py-3 text-center text-sm text-parchment shadow-xl ring-1 ring-white/10">{hint}</span>
         </div>
       )}
 
