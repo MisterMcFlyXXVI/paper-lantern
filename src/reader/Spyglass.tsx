@@ -11,7 +11,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Page } from '../db/types';
 import { cappedDPR, clamp, closeSource, loadBitmap, makeCanvas, releaseCanvas, sourceSize } from '../lib/image';
-import { IconClose, IconLantern } from '../components/Icons';
+import { IconBack, IconClose, IconLantern, IconNext } from '../components/Icons';
+import { kvGet, kvSet } from '../db/db';
 
 export interface SpyTarget {
   page: Page;
@@ -75,6 +76,15 @@ export function Spyglass({
   const [mag, setMag] = useState<SpyMag>(3);
   const [size, setSize] = useState<SpySize>(160);
   const [spotlight, setSpotlight] = useState(false);
+  // Controls tucked into the edge tab? Remembered between sessions.
+  const [docked, setDockedState] = useState(false);
+  useEffect(() => {
+    void kvGet('spyglassDocked', false).then(setDockedState);
+  }, []);
+  const setDocked = (v: boolean) => {
+    setDockedState(v);
+    void kvSet('spyglassDocked', v);
+  };
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
   const [, setLoaded] = useState(0);
   const lensRef = useRef<HTMLCanvasElement>(null);
@@ -284,44 +294,68 @@ export function Spyglass({
         </div>
       )}
 
-      {/* Floating control pill */}
+      {/* Control bar docked to the right edge, kept between the top and bottom bars.
+          The arrow at its top tucks it away into a small tab showing the zoom level. */}
       <div
-        className="fixed left-1/2 z-40 flex -translate-x-1/2 items-center gap-1 rounded-full border border-amber/30 bg-walnut/95 p-1 shadow-xl backdrop-blur"
-        style={{ top: 'calc(max(env(safe-area-inset-top), 0.5rem) + 64px)' }}
-        onPointerDown={(e) => e.stopPropagation()}
+        className="pointer-events-none fixed right-0 z-40 flex flex-col justify-center"
+        style={{
+          top: 'calc(env(safe-area-inset-top) + 56px)',
+          bottom: 'calc(env(safe-area-inset-bottom) + 60px)',
+          paddingRight: 'env(safe-area-inset-right)',
+        }}
       >
-        {([2, 3, 4] as SpyMag[]).map((m) => (
+        <div
+          className="spy-dock pointer-events-auto flex flex-col items-center rounded-l-2xl border border-r-0 border-amber/30 bg-walnut/95 p-1 shadow-xl backdrop-blur"
+          onPointerDown={(e) => e.stopPropagation()}
+        >
           <button
-            key={m}
             type="button"
-            onClick={() => setMag(m)}
-            aria-pressed={mag === m}
-            className={`tap rounded-full px-2 text-sm font-semibold ${mag === m ? 'bg-amber text-espresso' : 'text-parchment'}`}
+            onClick={() => setDocked(!docked)}
+            aria-expanded={!docked}
+            aria-label={docked ? 'Show magnifier controls' : 'Hide magnifier controls'}
+            className="tap flex w-11 flex-col items-center justify-center rounded-xl text-parchment-dim active:bg-white/10"
           >
-            {m}×
+            {docked ? <IconBack size={18} /> : <IconNext size={18} />}
+            {docked && <span className="text-[11px] font-semibold leading-none text-amber">{mag}×</span>}
           </button>
-        ))}
-        <span className="mx-1 h-6 w-px bg-white/15" />
-        <button
-          type="button"
-          onClick={() => setSize(size === 160 ? 220 : 160)}
-          className="tap rounded-full px-2 text-sm text-parchment"
-          aria-label={`Lens size: ${size === 160 ? 'Medium' : 'Large'}`}
-        >
-          {size === 160 ? 'M' : 'L'}
-        </button>
-        <button
-          type="button"
-          onClick={() => setSpotlight(!spotlight)}
-          aria-pressed={spotlight}
-          aria-label="Lantern spotlight"
-          className={`tap grid place-items-center rounded-full ${spotlight ? 'bg-amber/25 text-amber' : 'text-parchment'}`}
-        >
-          <IconLantern size={20} />
-        </button>
-        <button type="button" onClick={onClose} aria-label="Close spyglass" className="tap grid place-items-center rounded-full text-parchment">
-          <IconClose size={20} />
-        </button>
+          {!docked && (
+            <>
+              {([2, 3, 4] as SpyMag[]).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => setMag(m)}
+                  aria-pressed={mag === m}
+                  aria-label={`${m}× magnification`}
+                  className={`tap w-11 rounded-full text-sm font-semibold ${mag === m ? 'bg-amber text-espresso' : 'text-parchment'}`}
+                >
+                  {m}×
+                </button>
+              ))}
+              <span className="my-0.5 h-px w-6 bg-white/15" />
+              <button
+                type="button"
+                onClick={() => setSize(size === 160 ? 220 : 160)}
+                className="tap w-11 rounded-full text-sm text-parchment"
+                aria-label={`Lens size: ${size === 160 ? 'Medium' : 'Large'}`}
+              >
+                {size === 160 ? 'M' : 'L'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setSpotlight(!spotlight)}
+                aria-pressed={spotlight}
+                aria-label="Lantern spotlight"
+                className={`tap grid w-11 place-items-center rounded-full ${spotlight ? 'bg-amber/25 text-amber' : 'text-parchment'}`}
+              >
+                <IconLantern size={20} />
+              </button>
+              <button type="button" onClick={onClose} aria-label="Close spyglass" className="tap grid w-11 place-items-center rounded-full text-parchment">
+                <IconClose size={20} />
+              </button>
+            </>
+          )}
+        </div>
       </div>
     </>
   );

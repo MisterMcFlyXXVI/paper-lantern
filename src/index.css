@@ -47,6 +47,10 @@ body {
 
 /* Every interactive control is at least 44×44. */
 .tap { min-width: 44px; min-height: 44px; }
+/* Short landscape phones: keep the Spyglass bar between the top and bottom bars. */
+@media (max-height: 480px) {
+  .spy-dock .tap { min-height: 32px; }
+}
 
 .linen {
   background-color: var(--color-walnut);
