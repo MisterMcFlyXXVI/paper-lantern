@@ -29,7 +29,7 @@ type UrlFor = (p: Page) => string | null;
 
 function PageImg({ page, urlFor }: { page: Page; urlFor: UrlFor }) {
   const url = urlFor(page);
-  return url ? <img src={url} alt="" draggable={false} /> : null;
+  return url ? <img src={url} alt="" draggable={false} className="page-img" /> : null;
 }
 
 /** Static page with inner-edge curvature shading for spreads. */
@@ -51,7 +51,12 @@ export function StaticPage({
       {/* The drop shadow sits behind every page (negative z-index, so the parent
           must be isolated): one page's shadow never darkens its facing page. */}
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 shadow-[0_10px_40px_rgba(0,0,0,0.6)]" />
-      {url && <img ref={imgRef} src={url} alt={`Page ${page.pageIndex + 1}`} draggable={false} decoding="async" className="h-full w-full" />}
+      {/* The image is clipped to the page box so a per-book margin trim can zoom it in. */}
+      {url && (
+        <div className="absolute inset-0 overflow-hidden">
+          <img ref={imgRef} src={url} alt={`Page ${page.pageIndex + 1}`} draggable={false} decoding="async" className="page-img h-full w-full" />
+        </div>
+      )}
       {showGutter && <Gutter side={side} />}
     </div>
   );

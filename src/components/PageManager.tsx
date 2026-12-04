@@ -123,7 +123,7 @@ export function PageManager({ bookId }: { bookId: string }) {
 
   return (
     <div className="h-dvh-full storybook-bg flex flex-col">
-      <header className="px-safe flex items-center gap-2 pt-safe pb-1">
+      <header className="app-header px-safe flex items-center gap-2 pt-safe pb-1">
         <IconButton label="Back to the book" onClick={() => navigate({ name: 'reader', bookId }, true)}>
           <IconBack />
         </IconButton>

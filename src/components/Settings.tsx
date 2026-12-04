@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, requestPersistence } from '../db/db';
 import { getStorageInfo, formatBytes, type StorageInfo } from '../db/storage';
-import { exportBookZip, importBookZip, downloadBlob } from '../db/zip';
+import { exportBookZip, exportReadingLogZip, importZip, downloadBlob } from '../db/zip';
 import { seedStarterBooks } from '../db/seed';
 import { navigate } from '../lib/router';
 import { Button, IconButton, ProgressBar } from './ui';
@@ -31,14 +31,14 @@ export function Settings() {
 
   return (
     <div className="h-dvh-full storybook-bg overflow-y-auto">
-      <header className="sticky top-0 z-10 bg-espresso/85 pt-safe backdrop-blur">
+      <header className="app-header sticky top-0 z-10 bg-espresso/85 pt-safe backdrop-blur">
         <div className="px-safe mx-auto flex max-w-2xl items-center gap-2 py-2">
           <IconButton label="Back to shelf" onClick={() => navigate({ name: 'shelf' })}>
             <IconBack />
           </IconButton>
           <h1 className="font-serif text-2xl">Settings</h1>
         </div>
-        <div className="px-safe mx-auto max-w-2xl">
+        <div className="ink-rule-line px-safe mx-auto max-w-2xl">
           <InkRule />
         </div>
       </header>
@@ -71,10 +71,28 @@ export function Settings() {
 
         <section className="paper-card p-5">
           <h2 className="font-serif text-xl">Backups</h2>
-          <p className="mt-1 text-sm text-parchment-dim">Export any book as a .zip to keep a personal copy, then import it again on any device.</p>
-          <Button className="mt-3" icon={<IconUpload />} disabled={!!busy} onClick={() => zipRef.current?.click()}>
-            {busy === 'import' ? 'Importing…' : 'Import a .zip book'}
-          </Button>
+          <p className="mt-1 text-sm text-parchment-dim">Export any book as a .zip to keep a personal copy, then import it again on any device. Each book’s .zip carries its Books Read entries; the whole log has its own .zip below.</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button icon={<IconUpload />} disabled={!!busy} onClick={() => zipRef.current?.click()}>
+              {busy === 'import' ? 'Importing…' : 'Import a .zip'}
+            </Button>
+            <Button
+              icon={<IconDownload />}
+              disabled={!!busy}
+              onClick={async () => {
+                setBusy('log');
+                try {
+                  const { blob, filename, entries } = await exportReadingLogZip();
+                  downloadBlob(blob, filename);
+                  setMsg(`Saved the Books Read log (${entries} ${entries === 1 ? 'entry' : 'entries'}).`);
+                } finally {
+                  setBusy(null);
+                }
+              }}
+            >
+              {busy === 'log' ? 'Packing…' : 'Export Books Read log'}
+            </Button>
+          </div>
           <input
             ref={zipRef}
             type="file"
@@ -86,8 +104,14 @@ export function Settings() {
               if (!f) return;
               setBusy('import');
               try {
-                await importBookZip(f);
-                setMsg(`Imported “${f.name}”.`);
+                const r = await importZip(f);
+                setMsg(
+                  r.kind === 'book'
+                    ? `Imported “${f.name}”.`
+                    : r.added
+                      ? `Added ${r.added} ${r.added === 1 ? 'entry' : 'entries'} to Books Read.`
+                      : 'Every entry in that log is already here.',
+                );
               } catch (err) {
                 setMsg((err as Error).message);
               } finally {

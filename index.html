@@ -17,9 +17,11 @@
     <script>
       // Apply the saved interface theme before the first paint (see src/lib/theme.ts).
       try {
-        var t = localStorage.getItem('pl-theme') === 'twilight' ? 'twilight' : 'sunlit';
+        var t = localStorage.getItem('pl-theme');
+        if (t !== 'twilight' && t !== 'greenroom') t = 'sunlit';
         document.documentElement.dataset.theme = t;
-        if (t === 'twilight') document.querySelector('meta[name="theme-color"]').setAttribute('content', '#1B221B');
+        var bar = { twilight: '#1B221B', greenroom: '#1C633B' }[t];
+        if (bar) document.querySelector('meta[name="theme-color"]').setAttribute('content', bar);
       } catch (e) {}
     </script>
   </head>

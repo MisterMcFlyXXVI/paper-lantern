@@ -49,6 +49,24 @@ export interface Book {
   lastReadAt?: number;
   /** Ex Libris dedication page, kept so it can be re-edited. */
   bookplate?: Bookplate;
+  /** Phase 5: crop this percentage off every edge of each page (hides scanner/PDF borders). */
+  trimMargin?: TrimMargin;
+}
+
+export type TrimMargin = 0 | 5 | 10 | 15;
+
+/** Phase 5: one entry in the "Books Read" log — an app book finished, or a physical book read. */
+export interface ReadingLog {
+  id: string;
+  title: string;
+  author: string;
+  source: 'app' | 'physical';
+  /** The shelf book, for app entries (it may since have been deleted). */
+  bookId?: string;
+  /** Small cover picture (the app book's cover, or a photo of the physical book). */
+  coverThumbBlob?: Blob;
+  dateRead: number;
+  note?: string;
 }
 
 export interface Bookplate {

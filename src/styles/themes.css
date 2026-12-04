@@ -1,0 +1,178 @@
+/*
+ * The Great Green Room: a mid-century gouache-and-ink picture-book palette.
+ * Saturated kelly-green walls, night-sky indigo windows (cards and sheets),
+ * hearth-red and golden-yellow washes, ochre shelves, and bold fountain-pen ink
+ * borders with an inner golden hairline, like a framed storybook plate.
+ *
+ * Every rule skips the reader, TV view and camera (.scope-dark), which keep
+ * their soft moss-charcoal backdrop in every theme.
+ */
+
+:root[data-theme='greenroom'] {
+  --color-espresso: #1c633b;
+  --color-walnut: #15223b;
+  --color-walnut-2: #1c2c4a;
+  --color-walnut-3: #26395c;
+  --color-parchment: #faf4e1;
+  --color-parchment-dim: #d9d3bb;
+  --color-amber: #f2b938;
+  --color-amber-soft: #f3be3b;
+  --color-moss: #c93e2b;
+  --color-moss-deep: #a52f1f;
+  --color-berry: #ef6a52;
+  --color-on-accent: #faf4e1;
+  --color-inset: rgba(0, 0, 0, 0.22);
+  --color-hover: rgba(250, 244, 225, 0.1);
+  --color-track: rgba(250, 244, 225, 0.16);
+  --color-line: rgba(250, 244, 225, 0.16);
+  --color-scrim: rgba(8, 14, 10, 0.55);
+
+  --ink: #faf4e1;
+  --gr-ink: #161412;
+  --gr-hairline: rgba(242, 185, 56, 0.35);
+  --ink-sepia: rgba(242, 185, 56, 0.35);
+  --ink-strong: rgba(242, 185, 56, 0.6);
+  --flourish-ink: rgba(250, 244, 225, 0.78);
+  --flourish-ink-fine: rgba(250, 244, 225, 0.45);
+  --leaf-wash: rgba(120, 190, 120, 0.5);
+  --leaf-wash-2: rgba(242, 185, 56, 0.5);
+  --berry-wash: rgba(201, 62, 43, 0.75);
+  --glow: rgb(243, 190, 59);
+  --card-shadow: 0 8px 22px rgba(6, 22, 12, 0.38), 0 2px 3px rgba(6, 22, 12, 0.3);
+  --grain-blend: soft-light;
+  --grain-opacity: 0.12;
+}
+
+/* ---- Wall ---------------------------------------------------------------------- */
+
+:root[data-theme='greenroom'] .storybook-bg {
+  background-color: #1c633b;
+  background-image:
+    radial-gradient(120% 85% at 50% 0%, rgba(44, 132, 80, 0.55), rgba(44, 132, 80, 0) 65%),
+    radial-gradient(70% 50% at 85% 20%, rgba(243, 190, 59, 0.08), rgba(243, 190, 59, 0) 70%),
+    radial-gradient(130% 90% at 50% 110%, #124428 10%, rgba(18, 68, 40, 0) 70%);
+}
+:root[data-theme='greenroom'] .status-beam { display: none; }
+
+/* The header is a framed band across the top of the wall. */
+:root[data-theme='greenroom'] .app-header {
+  background-color: rgba(22, 82, 48, 0.92);
+  border-bottom: 2px solid var(--gr-ink);
+  box-shadow: inset 0 -4px 0 -2px var(--gr-hairline), 0 6px 14px rgba(6, 22, 12, 0.3);
+}
+:root[data-theme='greenroom'] .app-header .ink-rule-line { display: none; }
+
+/* ---- Night-sky cards and sheets: bold ink frame, golden inner rule ----------------- */
+
+:root[data-theme='greenroom'] .paper-card:not(.scope-dark *)::before {
+  background-color: #15223b;
+  background-image:
+    radial-gradient(1.2px 1.2px at 12% 22%, rgba(243, 190, 59, 0.8), transparent),
+    radial-gradient(1px 1px at 74% 14%, rgba(250, 244, 225, 0.7), transparent),
+    radial-gradient(1.4px 1.4px at 88% 64%, rgba(243, 190, 59, 0.7), transparent),
+    radial-gradient(1px 1px at 38% 86%, rgba(250, 244, 225, 0.55), transparent),
+    radial-gradient(90% 70% at 15% 0%, rgba(70, 100, 170, 0.28), rgba(70, 100, 170, 0) 60%),
+    radial-gradient(80% 90% at 100% 100%, rgba(5, 10, 24, 0.45), rgba(5, 10, 24, 0) 70%),
+    var(--paper-tint, none);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 256px 256px;
+  background-blend-mode: normal, normal, normal, normal, normal, normal, multiply;
+}
+:root[data-theme='greenroom'] .paper-card:not(.scope-dark *)::after {
+  border: 2px solid var(--gr-ink);
+  box-shadow: inset 0 0 0 2px var(--gr-hairline);
+}
+:root[data-theme='greenroom'] .paper-card.glow-frame:not(.scope-dark *)::after {
+  box-shadow: inset 0 0 0 2px rgba(242, 185, 56, 0.5), 0 0 18px rgba(243, 190, 59, 0.12);
+}
+:root[data-theme='greenroom'] .bookplate-rule:not(.scope-dark *) {
+  border-color: rgba(242, 185, 56, 0.32);
+  inset: 8px;
+}
+
+/* ---- Gouache buttons --------------------------------------------------------------- */
+
+/* Primary and active pills: hearth red with a bold ink outline. */
+:root[data-theme='greenroom'] .wash-primary:not(.scope-dark *) {
+  color: #fff6e4;
+  background-color: #c93e2b;
+  background-image:
+    radial-gradient(110% 90% at 26% 12%, rgba(255, 196, 150, 0.35), rgba(255, 196, 150, 0) 55%),
+    radial-gradient(90% 120% at 88% 96%, rgba(96, 18, 8, 0.45), rgba(96, 18, 8, 0) 62%),
+    linear-gradient(180deg, #d4492f 0%, #b9361f 100%);
+  border: 1.75px solid var(--gr-ink);
+  box-shadow: inset 0 0 0 1px rgba(255, 214, 170, 0.18), inset 0 0 9px rgba(80, 14, 6, 0.4), 0 3px 0 rgba(10, 30, 16, 0.45);
+  text-shadow: 0 1px 0 rgba(70, 12, 4, 0.45);
+}
+/* Accent: bright golden-yellow gouache. */
+:root[data-theme='greenroom'] .wash-accent:not(.scope-dark *) {
+  color: #1d1408;
+  background-color: #f2b938;
+  background-image:
+    radial-gradient(110% 90% at 26% 12%, rgba(255, 240, 180, 0.6), rgba(255, 240, 180, 0) 55%),
+    radial-gradient(90% 120% at 88% 96%, rgba(170, 100, 10, 0.4), rgba(170, 100, 10, 0) 62%),
+    linear-gradient(180deg, #f5c44c 0%, #e7a92a 100%);
+  border: 1.75px solid var(--gr-ink);
+  box-shadow: inset 0 0 8px rgba(150, 84, 8, 0.35), 0 3px 0 rgba(10, 30, 16, 0.45);
+}
+/* Soft: a night-sky indigo chip with a cream label. */
+:root[data-theme='greenroom'] .wash-soft:not(.scope-dark *) {
+  color: #faf4e1;
+  background-color: #1a2a48;
+  background-image: linear-gradient(180deg, rgba(120, 150, 220, 0.16) 0%, rgba(120, 150, 220, 0) 50%);
+  border: 1.5px solid var(--gr-ink);
+  box-shadow: inset 0 0 0 1px rgba(242, 185, 56, 0.2), 0 2px 0 rgba(10, 30, 16, 0.4);
+}
+:root[data-theme='greenroom'] .wash-danger:not(.scope-dark *) {
+  border: 1.75px solid var(--gr-ink);
+}
+:root[data-theme='greenroom'] .wash-progress {
+  background-image: linear-gradient(90deg, #e7a92a 0%, #f2b938 60%, #f7d070 100%);
+  box-shadow: 0 0 6px rgba(243, 190, 59, 0.45);
+}
+
+/* ---- Golden-ochre shelves on the green wall ---------------------------------------- */
+
+:root[data-theme='greenroom'] .shelf-back {
+  background-color: #175634;
+  background-image:
+    radial-gradient(70% 90% at 50% 0%, rgba(243, 190, 59, 0.1), rgba(243, 190, 59, 0) 70%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0) 50%, rgba(6, 30, 16, 0.38) 100%);
+  box-shadow: inset 0 10px 22px rgba(6, 26, 14, 0.45), inset 0 0 0 2px var(--gr-ink), inset 0 0 0 4px rgba(242, 185, 56, 0.18);
+}
+:root[data-theme='greenroom'] .shelf-plank {
+  background-color: #9a631e;
+  background-image:
+    linear-gradient(180deg,
+      rgba(90, 50, 10, 0.25) 0px,
+      rgba(255, 236, 180, 0.14) 5px,
+      rgba(255, 236, 180, 0.22) 11px,
+      rgba(255, 240, 196, 0.55) 12px,
+      rgba(255, 240, 196, 0.1) 14px,
+      rgba(0, 0, 0, 0) 16px,
+      rgba(60, 30, 6, 0.12) 22px,
+      rgba(60, 30, 6, 0.34) 100%),
+    var(--wood-grain, none),
+    linear-gradient(180deg, #c98c36 0px, #c98c36 12px, #9a631e 12px, #9a631e 100%);
+  border: 2px solid var(--gr-ink);
+  box-shadow: 0 10px 16px rgba(6, 22, 12, 0.4), 0 2px 3px rgba(6, 22, 12, 0.35);
+}
+:root[data-theme='greenroom'] .book-standing::after {
+  background: radial-gradient(50% 50% at 50% 50%, rgba(4, 20, 10, 0.6), rgba(4, 20, 10, 0) 100%);
+}
+
+/* ---- Spot illustrations ---------------------------------------------------------- */
+
+.gr-sway { transform-origin: 50% 0%; animation: gr-sway 6s ease-in-out infinite; }
+@keyframes gr-sway {
+  0%, 100% { transform: rotate(-3deg) translateY(0); }
+  50% { transform: rotate(3deg) translateY(-2px); }
+}
+.gr-flicker { animation: gr-flicker 1.6s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes gr-flicker {
+  0%, 100% { transform: scaleY(1); opacity: 0.95; }
+  40% { transform: scaleY(1.08) skewX(-2deg); opacity: 1; }
+  70% { transform: scaleY(0.94) skewX(2deg); opacity: 0.9; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gr-sway, .gr-flicker { animation: none; }
+}

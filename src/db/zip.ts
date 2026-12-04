@@ -1,6 +1,6 @@
 import JSZip from 'jszip';
-import { db, getPages, uid, saveBook } from './db';
-import type { Book, Page, VoiceOver } from './types';
+import { coverThumb, db, getPages, uid, saveBook } from './db';
+import type { Book, Page, ReadingLog, VoiceOver } from './types';
 
 const FORMAT = 'paper-lantern-book@1';
 
@@ -19,6 +19,7 @@ const n3 = (n: number) => String(n).padStart(3, '0');
  *   pages/page-001.jpg …   full-resolution page images, in reading order
  *   audio/voice-001.m4a …  recorded narration for that page (.webm on Chrome/Android)
  *   bookplate/signature.png
+ * The manifest also carries this book's entries from the "Books Read" log.
  */
 export async function exportBookZip(bookId: string, onProgress?: (v: number) => void): Promise<{ blob: Blob; filename: string; pages: number; voices: number }> {
   const book = await db.books.get(bookId);
@@ -62,6 +63,9 @@ export async function exportBookZip(bookId: string, onProgress?: (v: number) => 
     bookplate = { ownerName: book.bookplate.ownerName, dedication: book.bookplate.dedication, signature, page: idx + 1 };
   }
 
+  const readingLog = (await db.readingLogs.where('bookId').equals(bookId).toArray())
+    .sort((a, b) => a.dateRead - b.dateRead)
+    .map((r) => ({ dateRead: r.dateRead, ...(r.note ? { note: r.note } : {}) }));
   const manifest = {
     format: KEEPSAKE,
     app: 'Paper Lantern',
@@ -79,8 +83,10 @@ export async function exportBookZip(bookId: string, onProgress?: (v: number) => 
       source: book.source,
       cover: coverName,
       bookplate,
+      trimMargin: book.trimMargin ?? 0,
     },
     pages: pageMeta,
+    readingLog,
   };
   zip.file('manifest.json', JSON.stringify(manifest, null, 2));
   zip.file(
@@ -120,8 +126,21 @@ export const canShareFiles = () => {
   }
 };
 
-export async function importBookZip(file: Blob): Promise<string> {
+export type ZipImport = { kind: 'book'; id: string } | { kind: 'log'; added: number };
+
+/** Import any Paper Lantern .zip: a book (keepsake bundle) or a "Books Read" log backup. */
+export async function importZip(file: Blob): Promise<ZipImport> {
   const zip = await JSZip.loadAsync(file);
+  const m = zip.file('manifest.json');
+  if (m) {
+    const data = JSON.parse(await m.async('string'));
+    if (data.format === READING_LOG) return { kind: 'log', added: await importReadingLog(data, zip) };
+  }
+  return { kind: 'book', id: await importBookZip(zip) };
+}
+
+export async function importBookZip(file: Blob | JSZip): Promise<string> {
+  const zip = file instanceof JSZip ? file : await JSZip.loadAsync(file);
   const mime = (name: string) => (name.endsWith('.png') ? 'image/png' : name.endsWith('.webp') ? 'image/webp' : 'image/jpeg');
   const read = async (name: string, type = mime(name)) => {
     const f = zip.file(name);
@@ -195,7 +214,9 @@ interface KeepsakeManifest {
     aspectRatio?: number;
     cover?: string;
     bookplate?: { ownerName: string; dedication: string; signature: string | null; page: number } | null;
+    trimMargin?: number;
   };
+  readingLog?: { dateRead: number; note?: string }[];
   pages: {
     number: number;
     file: string;
@@ -257,6 +278,7 @@ async function importKeepsake(m: KeepsakeManifest, read: (name: string, type?: s
     coverSolo: m.book.coverSolo ?? true,
     tags: (m.book.tags ?? []).filter((t) => typeof t === 'string'),
     isFavorite: false,
+    ...([5, 10, 15].includes(m.book.trimMargin ?? 0) ? { trimMargin: m.book.trimMargin as Book['trimMargin'] } : {}),
     ...(bp && bpPage
       ? {
           bookplate: {
@@ -271,7 +293,82 @@ async function importKeepsake(m: KeepsakeManifest, read: (name: string, type?: s
   };
   await saveBook(book, pages);
   if (voiceovers.length) await db.voiceovers.bulkPut(voiceovers);
+  if (m.readingLog?.length) {
+    const thumb = await coverThumb(coverBlob);
+    await db.readingLogs.bulkAdd(
+      m.readingLog
+        .filter((r) => typeof r.dateRead === 'number')
+        .map((r) => ({
+          id: uid(),
+          title: book.title,
+          author: book.author,
+          source: 'app' as const,
+          bookId: id,
+          coverThumbBlob: thumb,
+          dateRead: r.dateRead,
+          ...(r.note ? { note: String(r.note) } : {}),
+        })),
+    );
+  }
   return id;
+}
+
+// ---- "Books Read" log backup ---------------------------------------------------
+
+const READING_LOG = 'paper-lantern-reading-log@1';
+
+interface LogManifest {
+  format: string;
+  entries: { id: string; title: string; author?: string; source: ReadingLog['source']; bookId?: string; dateRead: number; note?: string; cover?: string | null }[];
+}
+
+/**
+ * The whole "Books Read" log as a .zip: manifest.json (every entry) and
+ * covers/<id>.jpg (each entry's cover picture). Importing it merges: entries
+ * already on the device are kept as they are.
+ */
+export async function exportReadingLogZip(): Promise<{ blob: Blob; filename: string; entries: number }> {
+  const rows = (await db.readingLogs.orderBy('dateRead').toArray());
+  const zip = new JSZip();
+  const entries: LogManifest['entries'] = rows.map((r) => {
+    let cover: string | null = null;
+    if (r.coverThumbBlob) {
+      cover = `covers/${r.id}.${extFor(r.coverThumbBlob)}`;
+      zip.file(cover, r.coverThumbBlob);
+    }
+    return { id: r.id, title: r.title, author: r.author, source: r.source, ...(r.bookId ? { bookId: r.bookId } : {}), dateRead: r.dateRead, ...(r.note ? { note: r.note } : {}), cover };
+  });
+  const manifest: LogManifest & { app: string; exportedAt: string } = { format: READING_LOG, app: 'Paper Lantern', exportedAt: new Date().toISOString(), entries };
+  zip.file('manifest.json', JSON.stringify(manifest, null, 2));
+  zip.file('README.txt', 'Paper Lantern "Books Read" log.\n\nTo bring it back: open Paper Lantern, tap Import on the bookshelf (or Settings → Import a .zip) and choose this file.\n');
+  const blob = await zip.generateAsync({ type: 'blob', compression: 'STORE', mimeType: 'application/zip' });
+  const day = new Date().toISOString().slice(0, 10);
+  return { blob, filename: `books-read-${day}.paperlantern.zip`, entries: entries.length };
+}
+
+async function importReadingLog(m: LogManifest, zip: JSZip): Promise<number> {
+  const have = new Set((await db.readingLogs.toCollection().primaryKeys()) as string[]);
+  const books = new Set((await db.books.toCollection().primaryKeys()) as string[]);
+  const add: ReadingLog[] = [];
+  for (const e of m.entries ?? []) {
+    if (!e || typeof e.title !== 'string' || typeof e.dateRead !== 'number') continue;
+    const id = typeof e.id === 'string' && e.id ? e.id : uid();
+    if (have.has(id)) continue;
+    const f = e.cover ? zip.file(e.cover) : null;
+    add.push({
+      id,
+      title: e.title,
+      author: e.author ?? '',
+      source: e.source === 'app' ? 'app' : 'physical',
+      // Keep the link only if that book is on this shelf.
+      ...(e.bookId && books.has(e.bookId) ? { bookId: e.bookId } : {}),
+      ...(f ? { coverThumbBlob: new Blob([await f.async('arraybuffer')], { type: e.cover!.endsWith('.png') ? 'image/png' : 'image/jpeg' }) } : {}),
+      dateRead: e.dateRead,
+      ...(e.note ? { note: String(e.note) } : {}),
+    });
+  }
+  if (add.length) await db.readingLogs.bulkAdd(add);
+  return add.length;
 }
 
 export function downloadBlob(blob: Blob, filename: string) {

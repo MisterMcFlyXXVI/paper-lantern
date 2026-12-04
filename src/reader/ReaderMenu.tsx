@@ -1,5 +1,6 @@
 import { Button, Sheet } from '../components/ui';
-import { IconFilm, IconGrid, IconPause, IconPen, IconPlay, IconShare, IconSunset } from '../components/Icons';
+import { IconCheck, IconCrop, IconFilm, IconGrid, IconPause, IconPen, IconPlay, IconShare, IconSunset } from '../components/Icons';
+import type { TrimMargin } from '../db/types';
 import type { WindMinutes } from './windDown';
 
 type ReadAlong = 'off' | 'playing' | 'paused';
@@ -13,7 +14,7 @@ function Segmented<T extends number>({ value, options, onChange, label, fmt }: {
   fmt: (v: T) => string;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="grid auto-cols-fr grid-flow-col gap-1 rounded-full bg-black/30 p-1">
+    <div role="radiogroup" aria-label={label} className="grid auto-cols-fr grid-flow-col gap-1 rounded-full bg-inset p-1">
       {options.map((o) => (
         <button
           key={o}
@@ -22,7 +23,7 @@ function Segmented<T extends number>({ value, options, onChange, label, fmt }: {
           aria-checked={value === o}
           onClick={() => onChange(o)}
           className={`tap rounded-full px-2 text-sm font-semibold transition-colors ${
-            value === o ? 'wash-primary' : 'text-parchment-dim active:bg-white/10'
+            value === o ? 'wash-primary' : 'text-parchment-dim active:bg-hover'
           }`}
         >
           {fmt(o)}
@@ -42,6 +43,9 @@ export function ReaderMenu({
   dwell,
   onDwell,
   hasBookplate,
+  trim,
+  onTrim,
+  onLogRead,
   onEditPages,
   onBookplate,
   onShare,
@@ -55,6 +59,9 @@ export function ReaderMenu({
   dwell: Dwell;
   onDwell: (d: Dwell) => void;
   hasBookplate: boolean;
+  trim: TrimMargin;
+  onTrim: (t: TrimMargin) => void;
+  onLogRead: () => void;
   onEditPages: () => void;
   onBookplate: () => void;
   onShare: () => void;
@@ -84,6 +91,21 @@ export function ReaderMenu({
         </section>
 
         <section className="grid gap-2">
+          <div className="flex items-center gap-2">
+            <IconCrop size={18} className="text-amber" />
+            <h3 className="font-serif text-base text-parchment">Trim page margins</h3>
+          </div>
+          <p className="text-parchment-dim">Crops white borders from scanned or PDF pages so the pictures fill the screen. Saved for this book.</p>
+          <Segmented<TrimMargin>
+            label="Trim page margins"
+            value={trim}
+            options={[0, 5, 10, 15]}
+            onChange={onTrim}
+            fmt={(t) => (t ? `${t}%` : 'Off')}
+          />
+        </section>
+
+        <section className="grid gap-2">
           <h3 className="font-serif text-base text-parchment">Read-Along</h3>
           <p className="text-parchment-dim">
             Pages turn by themselves. A recorded voice plays first, then the page turns; pages without a voice wait for the time below.
@@ -104,7 +126,10 @@ export function ReaderMenu({
           </div>
         </section>
 
-        <section className="grid gap-2 border-t border-white/10 pt-4">
+        <section className="grid gap-2 border-t border-line pt-4">
+          <Button variant="accent" icon={<IconCheck size={18} />} onClick={onLogRead} className="justify-start">
+            Mark finished · log as read
+          </Button>
           <Button icon={<IconGrid size={18} />} onClick={onEditPages} className="justify-start">
             Edit pages
           </Button>

@@ -36,7 +36,6 @@ export const IconDownload = (p: P) => (<svg {...base(p)}><path d="M12 4v11M7 10l
 export const IconUpload = (p: P) => (<svg {...base(p)}><path d="M12 20V9M7 14l5-5 5 5M5 4h14" /></svg>);
 export const IconImage = (p: P) => (<svg {...base(p)}><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="2" /><path d="M21 16l-5-5-9 9" /></svg>);
 export const IconCheck = (p: P) => (<svg {...base(p)}><path d="M5 12.5l4.5 4.5L19 7" /></svg>);
-export const IconCrop = (p: P) => (<svg {...base(p)}><path d="M6 2v14a2 2 0 0 0 2 2h14M2 6h14a2 2 0 0 1 2 2v14" /></svg>);
 export const IconWand = (p: P) => (<svg {...base(p)}><path d="M15 4V2M15 10V8M11 6h2M17 6h2M18.5 3.5l-1 1M3 21l12-12" /></svg>);
 export const IconCast = (p: P) => (<svg {...base(p)}><path d="M3 17a4 4 0 0 1 4 4M3 13a8 8 0 0 1 8 8M3 9a12 12 0 0 1 12 12" /><path d="M3 5V4a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-3" /></svg>);
 export const IconSun = (p: P) => (<svg {...base(p)}><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>);
@@ -57,3 +56,7 @@ export const IconPen = (p: P) => (<svg {...base(p)}><path d="M4 20l1.2-4.4L15.6 
 export const IconPause = (p: P) => (<svg {...base(p)}><path d="M8 5v14M16 5v14" /></svg>);
 export const IconSunset = (p: P) => (<svg {...base(p)}><path d="M4 18h16M7 14.5a5 5 0 0 1 10 0M12 4v3M4.9 8.4l1.8 1.4M19.1 8.4l-1.8 1.4" /></svg>);
 export const IconFilm = (p: P) => (<svg {...base(p)}><rect x="3" y="5" width="18" height="14" rx="2.5" /><path d="M7 5v14M17 5v14M3 9.5h4M3 14.5h4M17 9.5h4M17 14.5h4" /></svg>);
+export const IconBooksRead = (p: P) => (<svg {...base(p)}><path d="M4 5.5c2.5-.6 5-.4 8 1.5v13c-3-1.9-5.5-2.1-8-1.5zM20 5.5c-2.5-.6-5-.4-8 1.5v13c3-1.9 5.5-2.1 8-1.5z" /><path d="M14.5 11.5l1.6 1.6 3-3.4" /></svg>);
+export const IconPalette = (p: P) => (<svg {...base(p)}><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.4 0 2-1 1.6-2.1-.5-1.3.3-2.4 1.7-2.4h2.2a3 3 0 0 0 3-3A8.5 8.5 0 0 0 12 3.5z" /><circle cx="7.5" cy="11" r="1.2" /><circle cx="10.5" cy="7.5" r="1.2" /><circle cx="15" cy="7.8" r="1.2" /></svg>);
+export const IconPlus = (p: P) => (<svg {...base(p)}><path d="M12 5v14M5 12h14" /></svg>);
+export const IconCrop = (p: P) => (<svg {...base(p)}><path d="M6 2v14a2 2 0 0 0 2 2h14M2 6h14a2 2 0 0 1 2 2v14" /></svg>);

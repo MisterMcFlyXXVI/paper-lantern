@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db, getPages, getVoiceOvers, kvGet, kvSet } from '../db/db';
-import type { Page, SpreadMode, VoiceOver } from '../db/types';
+import { db, getPages, getVoiceOvers, kvGet, kvSet, lastLoggedRead, logBookRead } from '../db/db';
+import type { Page, SpreadMode, TrimMargin, VoiceOver } from '../db/types';
 import { navigate } from '../lib/router';
 import { onPersist } from '../lib/lifecycle';
 import { useViewport } from '../lib/useViewport';
@@ -18,11 +18,12 @@ import { NarrationPanel } from './NarrationPanel';
 import { playNarration, stopNarration, useNarrationState } from '../audio/voice';
 import { usePageURLs } from './usePageURLs';
 import { Spyglass } from './Spyglass';
+import { Filmstrip } from './Filmstrip';
 import { TheaterMode, requestFullscreen, exitFullscreen } from './TheaterMode';
 import { AudioPanel } from '../audio/AudioPanel';
 import { useAudioState } from '../audio/engine';
 import { IconButton } from '../components/ui';
-import { IconBack, IconFullscreen, IconMic, IconMoon, IconMore, IconNext, IconPause, IconPlay, IconShift, IconSunset, IconSpread, IconSpyglass, IconStop, IconTV } from '../components/Icons';
+import { IconBack, IconCheck, IconFullscreen, IconMic, IconMoon, IconMore, IconNext, IconPause, IconPlay, IconShift, IconSunset, IconSpread, IconSpyglass, IconStop, IconTV } from '../components/Icons';
 
 const HUD_TIMEOUT = 3000;
 const MAX_ZOOM = 5;
@@ -59,6 +60,10 @@ export function Reader({ bookId }: { bookId: string }) {
   const [shareOpen, setShareOpen] = useState(false);
   const [videoOpen, setVideoOpen] = useState(false);
   const wind = useWindDown();
+  const [strip, setStrip] = useState(false);
+  const trim: TrimMargin = book?.trimMargin ?? 0;
+  const lastLogged = useLiveQuery(() => lastLoggedRead(bookId), [bookId]);
+  const loggedRecently = !!lastLogged && Date.now() - lastLogged < 12 * 3600 * 1000;
   // Read-Along: hands-free page turning (voice, then 1.2s, then the next page).
   type ReadAlong = 'off' | 'playing' | 'paused';
   const [readAlong, setReadAlong] = useState<ReadAlong>('off');
@@ -148,11 +153,11 @@ export function Reader({ bookId }: { bookId: string }) {
     return () => window.clearTimeout(hudT.current);
   }, [pokeHud]);
   useEffect(() => {
-    if (audioOpen || narrateOpen) {
+    if (audioOpen || narrateOpen || strip) {
       window.clearTimeout(hudT.current);
       setHud(true);
     } else pokeHud();
-  }, [audioOpen, narrateOpen, pokeHud]);
+  }, [audioOpen, narrateOpen, strip, pokeHud]);
 
   // ---- navigation ------------------------------------------------------------
   const canPrev = viewIx > 0;
@@ -444,6 +449,7 @@ export function Reader({ bookId }: { bookId: string }) {
     // Centre tap toggles the HUD (deferred so a double-tap can win).
     window.clearTimeout(tapT.current);
     tapT.current = window.setTimeout(() => {
+      setStrip(false);
       setHud((h) => {
         if (h) {
           window.clearTimeout(hudT.current);
@@ -508,6 +514,16 @@ export function Reader({ bookId }: { bookId: string }) {
   const setTwoRef = useRef(setTwoPages);
   setTwoRef.current = setTwoPages;
 
+  /** Log this book in "Books Read" (from its last page or the ⋯ menu). */
+  const markFinished = async () => {
+    if (!book) return;
+    await logBookRead(book);
+    showHint(`“${book.title}” is in your Books Read log ✦`);
+  };
+  const setTrim = (t: TrimMargin) => {
+    void db.books.update(bookId, { trimMargin: t });
+  };
+
   if (book === null || (book === undefined && pages?.length === 0)) {
     return (
       <div className="grid h-dvh-full place-items-center p-6 text-center">
@@ -522,7 +538,11 @@ export function Reader({ bookId }: { bookId: string }) {
   const redrawKey = `${viewIx}|${xf.s.toFixed(3)}|${xf.x.toFixed(1)}|${xf.y.toFixed(1)}|${vp.w}x${vp.h}|${spread}`;
 
   return (
-    <div className="scope-dark h-dvh-full relative overflow-hidden bg-espresso" onPointerMove={(e) => e.pointerType === 'mouse' && !theater && pokeHud()}>
+    <div
+      className="scope-dark h-dvh-full relative overflow-hidden bg-espresso"
+      style={{ '--page-zoom': 1 / (1 - (2 * trim) / 100) } as React.CSSProperties}
+      onPointerMove={(e) => e.pointerType === 'mouse' && !theater && pokeHud()}
+    >
       {/* Stage */}
       <div
         ref={stageRef}
@@ -635,6 +655,19 @@ export function Reader({ bookId }: { bookId: string }) {
           hud || spyglass ? 'opacity-100' : 'pointer-events-none opacity-0'
         }`}
       >
+        {strip && pages && (
+          <Filmstrip
+            pages={pages}
+            views={views}
+            viewIx={viewIx}
+            onJump={(ix) => {
+              setTurn(null);
+              setXf({ s: 1, x: 0, y: 0 });
+              setViewIx(ix);
+              setStrip(false);
+            }}
+          />
+        )}
         <div className="px-safe flex items-center gap-2 py-2">
           <IconButton label="Previous page" disabled={!canPrev} onClick={() => { go(-1); pokeHud(); }} className="bg-black/30">
             <IconBack />
@@ -656,9 +689,17 @@ export function Reader({ bookId }: { bookId: string }) {
             onChange={(e) => { setTurn(null); setViewIx(parseInt(e.target.value, 10)); setXf({ s: 1, x: 0, y: 0 }); pokeHud(); }}
             className="flex-1"
           />
-          <span className="min-w-16 text-center text-sm tabular-nums text-parchment-dim">
+          <button
+            type="button"
+            aria-expanded={strip}
+            aria-label={pages ? `Page ${(views[viewIx] ?? [0]).map((i) => i + 1).join('–')} of ${pages.length} — show all pages` : 'Pages'}
+            onClick={() => { setStrip((v) => !v); pokeHud(); }}
+            className={`tap min-w-16 rounded-full px-2 text-center text-sm tabular-nums transition-colors ${
+              strip ? 'bg-[#f2b938]/20 text-[#f2b938] ring-1 ring-[#f2b938]/60' : 'text-parchment-dim active:bg-white/10'
+            }`}
+          >
             {pages ? `${(views[viewIx] ?? [0]).map((i) => i + 1).join('–')} / ${pages.length}` : ''}
-          </span>
+          </button>
           <IconButton label="Next page" disabled={!canNext} onClick={() => { go(1); pokeHud(); }} className="bg-black/30">
             <IconNext />
           </IconButton>
@@ -666,8 +707,21 @@ export function Reader({ bookId }: { bookId: string }) {
       </div>
 
       {/* Warm "Play Narration" pill when this page has a parent's recording */}
-      {!theater && !narrateOpen && readAlong === 'off' && viewClips.length > 0 && (hud || narration.playing) && (
-        <div className="pointer-events-none fixed inset-x-0 z-30 flex justify-center" style={{ bottom: 'calc(max(env(safe-area-inset-bottom), 0.5rem) + 68px)' }}>
+      {!theater && !narrateOpen && !strip && ((readAlong === 'off' && viewClips.length > 0 && (hud || narration.playing)) || (atEnd && !!pages && (hud || readAlong === 'off'))) && (
+        <div className="pointer-events-none fixed inset-x-0 z-30 flex flex-wrap justify-center gap-2 px-4" style={{ bottom: 'calc(max(env(safe-area-inset-bottom), 0.5rem) + 68px)' }}>
+          {atEnd && pages && (
+            <button
+              type="button"
+              onClick={() => { void markFinished(); pokeHud(); }}
+              className={`tap pointer-events-auto inline-flex items-center gap-2 rounded-full px-5 text-sm font-semibold shadow-[0_8px_24px_rgba(0,0,0,0.35)] ${
+                loggedRecently ? 'bg-black/60 text-[#f2b938] ring-1 ring-[#f2b938]/50' : 'wash-primary'
+              }`}
+            >
+              <IconCheck size={16} />
+              {loggedRecently ? 'Logged in Books Read · log again' : 'Mark Finished · Log Read'}
+            </button>
+          )}
+          {readAlong === 'off' && viewClips.length > 0 && (hud || narration.playing) && (
           <button
             type="button"
             onClick={() => { toggleNarration(); pokeHud(); }}
@@ -676,6 +730,7 @@ export function Reader({ bookId }: { bookId: string }) {
             {narration.playing ? <IconStop size={16} /> : <IconPlay size={16} />}
             {narration.playing ? 'Stop Narration' : 'Play Narration'}
           </button>
+          )}
         </div>
       )}
 
@@ -736,6 +791,12 @@ export function Reader({ bookId }: { bookId: string }) {
           void kvSet('readAlongDwell', d);
         }}
         hasBookplate={!!book?.bookplate}
+        trim={trim}
+        onTrim={setTrim}
+        onLogRead={() => {
+          setMenuOpen(false);
+          void markFinished();
+        }}
         onEditPages={() => navigate({ name: 'pages', bookId })}
         onBookplate={() => {
           setMenuOpen(false);

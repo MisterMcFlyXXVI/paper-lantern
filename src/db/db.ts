@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie';
-import type { Book, KV, Page, ScanDraft, VoiceOver } from './types';
+import type { Book, KV, Page, ReadingLog, ScanDraft, VoiceOver } from './types';
+import { closeSource, loadBitmap, makeThumbnail, sourceSize } from '../lib/image';
 
 export class PaperLanternDB extends Dexie {
   books!: EntityTable<Book, 'id'>;
@@ -7,6 +8,7 @@ export class PaperLanternDB extends Dexie {
   scanDrafts!: EntityTable<ScanDraft, 'id'>;
   kv!: EntityTable<KV, 'key'>;
   voiceovers!: EntityTable<VoiceOver, 'id'>;
+  readingLogs!: EntityTable<ReadingLog, 'id'>;
 
   constructor() {
     super('paper-lantern');
@@ -32,6 +34,10 @@ export class PaperLanternDB extends Dexie {
             b.isFavorite ??= false;
           }),
       );
+    // Phase 5: the "Books Read" log (app books and physical books).
+    this.version(4).stores({
+      readingLogs: 'id, dateRead, source, bookId',
+    });
   }
 }
 
@@ -93,4 +99,39 @@ export async function saveVoiceOver(bookId: string, pageIndex: number, audioBlob
 
 export async function deleteVoiceOver(bookId: string, pageIndex: number) {
   await db.voiceovers.where('[bookId+pageIndex]').equals([bookId, pageIndex]).delete();
+}
+
+/** A small JPEG of an image blob, for reading-log covers (null if it can't be decoded). */
+export async function coverThumb(blob: Blob, edge = 360): Promise<Blob | undefined> {
+  try {
+    const img = await loadBitmap(blob);
+    const { w, h } = sourceSize(img);
+    const t = await makeThumbnail(img, w, h, edge);
+    closeSource(img);
+    return t;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Record that a shelf book was read (from its last page or its ⋯ menu). */
+export async function logBookRead(book: Book, dateRead = Date.now(), note?: string) {
+  const entry: ReadingLog = {
+    id: uid(),
+    title: book.title,
+    author: book.author,
+    source: 'app',
+    bookId: book.id,
+    coverThumbBlob: await coverThumb(book.coverBlob),
+    dateRead,
+    ...(note ? { note } : {}),
+  };
+  await db.readingLogs.add(entry);
+  return entry;
+}
+
+/** The most recent time this book was logged as read, if ever. */
+export async function lastLoggedRead(bookId: string): Promise<number | undefined> {
+  const rows = await db.readingLogs.where('bookId').equals(bookId).toArray();
+  return rows.length ? Math.max(...rows.map((r) => r.dateRead)) : undefined;
 }

@@ -2,6 +2,7 @@
 @import '@fontsource-variable/fraunces';
 @import '@fontsource-variable/nunito-sans';
 @import './styles/storybook.css';
+@import './styles/themes.css';
 
 /*
  * Color tokens. The names are historical; what they mean now:
@@ -61,7 +62,8 @@
   color: var(--color-parchment);
 }
 :root { color-scheme: light; }
-:root[data-theme='twilight'] { color-scheme: dark; }
+:root[data-theme='twilight'],
+:root[data-theme='greenroom'] { color-scheme: dark; }
 
 :root {
   --sat: env(safe-area-inset-top, 0px);
@@ -128,6 +130,10 @@ input[type='range'] { accent-color: var(--color-amber); height: 44px; }
 .leaf { position: absolute; transform-style: preserve-3d; will-change: transform; animation-duration: var(--turn-ms); animation-timing-function: var(--turn-ease); animation-fill-mode: forwards; }
 .leaf-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; background: #2a241e; }
 .leaf-face img { width: 100%; height: 100%; display: block; }
+/* Per-book "Trim page margins": each page image zooms in from its centre by
+   --page-zoom (set on the reader), inside a box that clips it. */
+.page-img { transform: scale(var(--page-zoom, 1)); transition: transform 320ms ease; }
+@media (prefers-reduced-motion: reduce) { .page-img { transition: none; } }
 .leaf-back { transform: rotateY(180deg); }
 /* Safari (iPhone/iPad) doesn't reliably hide a face turned away from the viewer
    (backward turns showed the outgoing page mirrored), so the faces also swap

@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db, deleteBook, kvGet, kvSet } from '../db/db';
+import { db, deleteBook, kvGet, kvSet, logBookRead } from '../db/db';
 import type { Book } from '../db/types';
 import { navigate } from '../lib/router';
 import { useObjectURL } from '../lib/useObjectURL';
 import { useViewport } from '../lib/useViewport';
-import { importBookZip } from '../db/zip';
+import { importZip } from '../db/zip';
 import { KeepsakeSheet } from './KeepsakeSheet';
 import { VideoExportModal } from './VideoExportModal';
 import { ImportPdfDialog } from './ImportPdfDialog';
@@ -13,8 +13,11 @@ import { AudioPanel } from '../audio/AudioPanel';
 import { useAudioState } from '../audio/engine';
 import { Button, IconButton, ProgressBar, Sheet, Toggle } from './ui';
 import { FernMushroomFlourish, InkRule, IvyFlourish, PlankInk, TitleFlourish } from './Flourishes';
-import { setTheme, useTheme } from '../lib/theme';
-import { IconCamera, IconFilm, IconGrid, IconHeart, IconMic, IconMoon, IconMore, IconMusic, IconPdf, IconPen, IconPlay, IconSettings, IconShare, IconSun, IconTrash } from './Icons';
+import { useTheme } from '../lib/theme';
+import { ThemePicker } from './ThemePicker';
+import { BooksReadModal, useBooksReadCount } from './BooksReadModal';
+import { Hearth, KittenMittens, MoonWindow, RedBalloon } from './GreenRoomArt';
+import { IconBooksRead, IconCamera, IconCheck, IconFilm, IconGrid, IconHeart, IconMic, IconMoon, IconMore, IconMusic, IconPalette, IconPdf, IconPen, IconPlay, IconSettings, IconShare, IconTrash } from './Icons';
 
 type Filter = 'all' | 'favorites' | 'bedtime' | 'voice';
 const FILTERS: { id: Filter; label: string }[] = [
@@ -134,8 +137,12 @@ export function Bookshelf() {
     }
     setImporting(true);
     try {
-      const id = await importBookZip(f);
-      const b = await db.books.get(id);
+      const r = await importZip(f);
+      if (r.kind === 'log') {
+        setToast(r.added ? `Added ${r.added} ${r.added === 1 ? 'entry' : 'entries'} to Books Read` : 'Those Books Read entries are already here');
+        return;
+      }
+      const b = await db.books.get(r.id);
       setFilter('all');
       setToast(`Added “${b?.title ?? 'book'}” to your shelf`);
     } catch (e) {
@@ -145,6 +152,10 @@ export function Bookshelf() {
     }
   };
   const theme = useTheme();
+  const greenRoom = theme === 'greenroom';
+  const [themeOpen, setThemeOpen] = useState(false);
+  const [readOpen, setReadOpen] = useState(false);
+  const readCount = useBooksReadCount();
   const audio = useAudioState();
   const playing = Object.values(audio.active).some(Boolean);
 
@@ -159,20 +170,19 @@ export function Bookshelf() {
 
   return (
     <div className="h-dvh-full storybook-bg overflow-y-auto overscroll-contain">
-      <header className="sticky top-0 z-20 bg-espresso/85 pt-safe backdrop-blur-md">
+      <header className="app-header sticky top-0 z-20 bg-espresso/85 pt-safe backdrop-blur-md">
         <div className="px-safe mx-auto flex max-w-6xl items-center gap-2 py-2">
           <div className="flex min-w-0 flex-1 items-center gap-2.5">
             <img src="/icons/icon-192.png" alt="" width={40} height={40} className="h-10 w-10 rounded-xl lantern-glow" />
             <div className="relative min-w-0 pb-2">
               <h1 className="font-serif text-2xl tracking-tight text-parchment">Paper Lantern</h1>
               <TitleFlourish className="absolute -bottom-1.5 left-0 h-[22px] w-[calc(100%+3.25rem)] max-w-[60vw]" />
+              {greenRoom && <RedBalloon className="absolute -right-6 -top-1 h-[34px] w-4" />}
             </div>
+            {greenRoom && <Hearth className="ml-8 hidden h-[44px] w-[56px] sm:block" />}
           </div>
-          <IconButton
-            label={theme === 'twilight' ? 'Switch to Sunlit Woods' : 'Switch to Twilight Woods'}
-            onClick={() => setTheme(theme === 'twilight' ? 'sunlit' : 'twilight')}
-          >
-            {theme === 'twilight' ? <IconSun /> : <IconMoon />}
+          <IconButton label="Choose a theme" onClick={() => setThemeOpen(true)}>
+            <IconPalette />
           </IconButton>
           <IconButton label="Bedtime sounds" onClick={() => setAudioOpen(true)} active={playing}>
             <IconMusic />
@@ -188,6 +198,15 @@ export function Bookshelf() {
           <Button variant="accent" icon={<IconCamera />} onClick={() => navigate({ name: 'scanner' })} className="flex-1 sm:flex-none">
             Scan Book
           </Button>
+          <Button
+            icon={<IconBooksRead size={20} />}
+            onClick={() => setReadOpen(true)}
+            aria-label={`Books Read: ${readCount}`}
+            className="shrink-0 !px-3 sm:!px-4"
+          >
+            <span className="hidden sm:inline">Books Read ·</span>
+            <span className="font-semibold tabular-nums">{readCount}</span>
+          </Button>
           <input
             ref={fileRef}
             type="file"
@@ -201,13 +220,13 @@ export function Bookshelf() {
             }}
           />
         </div>
-        <div className="px-safe mx-auto max-w-6xl">
+        <div className="ink-rule-line px-safe mx-auto max-w-6xl">
           <InkRule />
         </div>
       </header>
 
       <main className="px-safe mx-auto max-w-6xl pb-safe pt-4">
-        {resume && filter === 'all' && <ContinueCard book={resume} />}
+        {resume && filter === 'all' && <ContinueCard book={resume} greenRoom={greenRoom} />}
         {!!allBooks?.length && (
           <div className="paper-card mb-6 p-1.5">
           <div className="relative flex gap-2 overflow-x-auto p-0.5" role="radiogroup" aria-label="Show">
@@ -278,6 +297,8 @@ export function Bookshelf() {
 
       <ImportPdfDialog file={pdf} onClose={() => setPdf(null)} />
       <AudioPanel open={audioOpen} onClose={() => setAudioOpen(false)} />
+      <ThemePicker open={themeOpen} onClose={() => setThemeOpen(false)} />
+      <BooksReadModal open={readOpen} onClose={() => setReadOpen(false)} />
 
       <Sheet open={!!menu} onClose={() => setMenu(null)} title={menu?.title ?? ''}>
         {menu && (
@@ -291,6 +312,17 @@ export function Bookshelf() {
               hint="Shows under the Bedtime filter."
             />
             <Toggle checked={!!menu.isFavorite} onChange={() => void toggleFavorite(menu)} label="Favorite" />
+            <Button
+              variant="accent"
+              icon={<IconCheck />}
+              onClick={async () => {
+                await logBookRead(menu);
+                setMenu(null);
+                setToast(`Logged “${menu.title}” in Books Read`);
+              }}
+            >
+              Mark finished · log as read
+            </Button>
             <Button icon={<IconGrid />} onClick={() => navigate({ name: 'pages', bookId: menu.id })}>
               Edit pages
             </Button>
@@ -344,15 +376,24 @@ export function Bookshelf() {
 }
 
 /** "Continue Reading" hero: the most recently opened book, one tap to resume. */
-function ContinueCard({ book }: { book: Book }) {
+function ContinueCard({ book, greenRoom }: { book: Book; greenRoom: boolean }) {
   const cover = useObjectURL(book.coverBlob);
   const progress = book.pageCount > 1 ? book.currentPage / (book.pageCount - 1) : 0;
   const open = () => navigate({ name: 'reader', bookId: book.id });
   return (
     <section className="paper-card glow-frame mb-6 mt-4 flex items-center gap-4 p-3 pr-4 sm:p-4" aria-label="Continue reading">
       <span className="bookplate-rule" aria-hidden="true" />
-      <IvyFlourish className="absolute -right-2 -top-6 h-[58px] w-[116px] sm:h-[68px] sm:w-[136px]" />
-      <FernMushroomFlourish className="absolute -bottom-1 right-24 hidden h-[44px] w-[80px] sm:block" />
+      {greenRoom ? (
+        <>
+          <MoonWindow className="absolute -right-3 -top-9 z-10 h-[66px] w-[74px] sm:-top-11 sm:h-[84px] sm:w-[96px]" />
+          <KittenMittens className="absolute -bottom-2.5 right-2 z-10 h-[42px] w-[80px] sm:right-36 sm:h-[58px] sm:w-[110px]" />
+        </>
+      ) : (
+        <>
+          <IvyFlourish className="absolute -right-2 -top-6 h-[58px] w-[116px] sm:h-[68px] sm:w-[136px]" />
+          <FernMushroomFlourish className="absolute -bottom-1 right-24 hidden h-[44px] w-[80px] sm:block" />
+        </>
+      )}
       <div className="relative shrink-0">
         {/* amber watercolor bloom behind the cover, like lantern light */}
         <span aria-hidden="true" className="pointer-events-none absolute -inset-4 rounded-full bg-[radial-gradient(closest-side,rgba(217,138,60,0.26),rgba(217,138,60,0))] [filter:url(#wash-bleed)]" />
