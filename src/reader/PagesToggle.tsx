@@ -14,7 +14,7 @@ export function PagesToggle({ two, onChange, compact = false }: { two: boolean; 
       title={label}
       onClick={() => onChange(value)}
       className={`tap inline-flex items-center gap-1.5 rounded-full px-3 text-sm transition-colors ${
-        two === value ? 'bg-amber font-semibold text-espresso' : 'text-parchment active:bg-white/10'
+        two === value ? 'wash-amber font-semibold' : 'text-parchment active:bg-white/10'
       }`}
     >
       {icon}

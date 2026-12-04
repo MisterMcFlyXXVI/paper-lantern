@@ -156,7 +156,7 @@ function Card({ children, onClose }: { children: React.ReactNode; onClose: () =>
       style={{ bottom: 'calc(max(env(safe-area-inset-bottom), 0.5rem) + 64px)' }}
       onPointerDown={(e) => e.stopPropagation()}
     >
-      <div className="linen w-full max-w-md rounded-3xl border border-amber/25 p-3 shadow-2xl" role="dialog" aria-label="Record narration">
+      <div className="paper-card glow-frame w-full max-w-md p-3" role="dialog" aria-label="Record narration">
         <div className="mb-2 flex items-center justify-between pl-1">
           <h2 className="font-serif text-lg text-parchment">Your voice, page by page</h2>
           <button type="button" aria-label="Close narration panel" onClick={onClose} className="tap grid place-items-center rounded-full text-parchment-dim">

@@ -6,6 +6,7 @@ import { exportBookZip, importBookZip, downloadBlob } from '../db/zip';
 import { seedStarterBooks } from '../db/seed';
 import { navigate } from '../lib/router';
 import { Button, IconButton, ProgressBar } from './ui';
+import { InkRule } from './Flourishes';
 import { IconBack, IconDownload, IconUpload } from './Icons';
 
 export function Settings() {
@@ -29,20 +30,23 @@ export function Settings() {
   }, [books?.length]);
 
   return (
-    <div className="h-dvh-full overflow-y-auto">
-      <header className="sticky top-0 z-10 bg-espresso/90 pt-safe backdrop-blur">
+    <div className="h-dvh-full storybook-bg overflow-y-auto">
+      <header className="sticky top-0 z-10 bg-espresso/85 pt-safe backdrop-blur">
         <div className="px-safe mx-auto flex max-w-2xl items-center gap-2 py-2">
           <IconButton label="Back to shelf" onClick={() => navigate({ name: 'shelf' })}>
             <IconBack />
           </IconButton>
           <h1 className="font-serif text-2xl">Settings</h1>
         </div>
+        <div className="px-safe mx-auto max-w-2xl">
+          <InkRule />
+        </div>
       </header>
 
       <main className="px-safe mx-auto grid max-w-2xl gap-6 pb-safe pt-2">
         {msg && <p className="rounded-xl bg-amber/15 p-3 text-sm text-amber">{msg}</p>}
 
-        <section className="linen rounded-3xl p-5">
+        <section className="paper-card p-5">
           <h2 className="font-serif text-xl">Storage on this device</h2>
           {info ? (
             <>
@@ -65,7 +69,7 @@ export function Settings() {
           )}
         </section>
 
-        <section className="linen rounded-3xl p-5">
+        <section className="paper-card p-5">
           <h2 className="font-serif text-xl">Backups</h2>
           <p className="mt-1 text-sm text-parchment-dim">Export any book as a .zip to keep a personal copy, then import it again on any device.</p>
           <Button className="mt-3" icon={<IconUpload />} disabled={!!busy} onClick={() => zipRef.current?.click()}>
@@ -120,7 +124,7 @@ export function Settings() {
           </ul>
         </section>
 
-        <section className="linen rounded-3xl p-5">
+        <section className="paper-card p-5">
           <h2 className="font-serif text-xl">Starter stories</h2>
           <p className="mt-1 text-sm text-parchment-dim">Repaint the two bundled bedtime stories (handy if you deleted them).</p>
           <Button
@@ -137,7 +141,7 @@ export function Settings() {
           </Button>
         </section>
 
-        <section className="linen rounded-3xl p-5 text-sm text-parchment-dim">
+        <section className="paper-card p-5 text-sm text-parchment-dim">
           <h2 className="font-serif text-xl text-parchment">About</h2>
           <p className="mt-1">
             Paper Lantern runs entirely on your device. Books, scans and settings never leave it — there is no server. Add it to your Home Screen to read offline.

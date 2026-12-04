@@ -7,6 +7,7 @@ import { Settings } from './components/Settings';
 import { PageManager } from './components/PageManager';
 import { Receiver } from './reader/Receiver';
 import { UpdatePrompt } from './components/UpdatePrompt';
+import { StorybookFilters } from './components/StorybookFilters';
 
 export default function App() {
   const route = useRoute();
@@ -15,8 +16,13 @@ export default function App() {
     window.scrollTo(0, 0);
   }, [route]);
 
+  // Paper tooth over the background of the interface screens (not over book pages or the camera).
+  const paper = route.name === 'shelf' || route.name === 'settings' || route.name === 'pages';
+
   return (
     <>
+      <StorybookFilters />
+      {paper && <div className="paper-grain-bg" aria-hidden="true" />}
       {route.name === 'shelf' && <Bookshelf />}
       {route.name === 'reader' && <Reader key={route.bookId} bookId={route.bookId} />}
       {route.name === 'scanner' && <Scanner />}

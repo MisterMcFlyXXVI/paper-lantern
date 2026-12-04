@@ -12,6 +12,7 @@ import { ImportPdfDialog } from './ImportPdfDialog';
 import { AudioPanel } from '../audio/AudioPanel';
 import { useAudioState } from '../audio/engine';
 import { Button, IconButton, ProgressBar, Sheet, Toggle } from './ui';
+import { InkRule, TitleFlourish, TwigFlourish } from './Flourishes';
 import { IconCamera, IconFilm, IconGrid, IconHeart, IconMic, IconMoon, IconMore, IconPdf, IconPen, IconPlay, IconSettings, IconShare, IconTrash } from './Icons';
 
 type Filter = 'all' | 'favorites' | 'bedtime' | 'voice';
@@ -25,22 +26,24 @@ const FILTERS: { id: Filter; label: string }[] = [
 const isBedtime = (b: Book) => (b.tags ?? []).includes('bedtime');
 const toggleFavorite = (b: Book) => db.books.update(b.id, { isFavorite: !b.isFavorite });
 
-function BookCard({ book, onMenu, voiced }: { book: Book; onMenu: (b: Book) => void; voiced: boolean }) {
+/** The cover, standing on the shelf plank. */
+function BookCover({ book, voiced }: { book: Book; voiced: boolean }) {
   const cover = useObjectURL(book.coverBlob);
-  const progress = book.pageCount > 1 ? book.currentPage / (book.pageCount - 1) : 0;
   return (
-    <div className="group relative flex flex-col">
+    <div className="book-standing">
       <button
         type="button"
         onClick={() => navigate({ name: 'reader', bookId: book.id })}
-        className="relative block w-full overflow-hidden rounded-r-md rounded-l-sm bg-walnut-2 shadow-[6px_10px_18px_rgba(0,0,0,0.55)] transition-transform active:scale-[0.98]"
+        className="relative block w-full overflow-hidden rounded-r-md rounded-l-sm bg-walnut-2 shadow-[5px_-2px_14px_rgba(0,0,0,0.45)] transition-transform active:scale-[0.98]"
         style={{ aspectRatio: String(Math.max(0.6, Math.min(1.5, book.aspectRatio))) }}
         aria-label={`Open ${book.title}`}
       >
         {cover && <img src={cover} alt="" className="h-full w-full object-cover" draggable={false} />}
         <span className="pointer-events-none absolute inset-y-0 left-0 w-2 bg-gradient-to-r from-black/45 to-transparent" />
+        {/* soft light falling on the cover from the lantern above */}
+        <span className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[rgba(255,220,170,0.08)] via-transparent to-black/25" />
         {voiced && (
-          <span className="absolute bottom-2 left-3 grid h-6 w-6 place-items-center rounded-full bg-amber text-espresso shadow" title="Has a recorded voice">
+          <span className="wash-amber absolute bottom-2 left-3 grid h-6 w-6 place-items-center !rounded-full" title="Has a recorded voice">
             <IconMic size={14} />
           </span>
         )}
@@ -59,18 +62,27 @@ function BookCard({ book, onMenu, voiced }: { book: Book; onMenu: (b: Book) => v
           <IconHeart size={18} filled={!!book.isFavorite} />
         </span>
       </button>
-      <div className="mt-2 flex min-h-[4.5rem] items-start gap-1">
-        <div className="min-w-0 flex-1">
-          <h3 className="line-clamp-2 font-serif text-[15px] leading-tight text-parchment">{book.title}</h3>
-          <ProgressBar value={progress} className="mt-1.5" />
-          <p className="mt-1 text-[11px] text-parchment-dim">
-            {book.currentPage > 0 ? `Page ${book.currentPage + 1} of ${book.pageCount}` : `${book.pageCount} pages`}
-          </p>
-        </div>
-        <IconButton label={`Options for ${book.title}`} onClick={() => onMenu(book)} className="-mr-2 -mt-2 text-parchment-dim">
-          <IconMore />
-        </IconButton>
+    </div>
+  );
+}
+
+/** Title, progress and options, written below the shelf. */
+function BookCaption({ book, onMenu }: { book: Book; onMenu: (b: Book) => void }) {
+  const progress = book.pageCount > 1 ? book.currentPage / (book.pageCount - 1) : 0;
+  return (
+    <div className="flex min-h-[4.5rem] items-start gap-1">
+      <div className="min-w-0 flex-1">
+        <h3 className="line-clamp-2 font-serif text-[15px] leading-tight text-parchment">
+          {book.title}
+        </h3>
+        <ProgressBar value={progress} className="mt-1.5" />
+        <p className="mt-1 text-[11px] text-parchment-dim">
+          {book.currentPage > 0 ? `Page ${book.currentPage + 1} of ${book.pageCount}` : `${book.pageCount} pages`}
+        </p>
       </div>
+      <IconButton label={`Options for ${book.title}`} onClick={() => onMenu(book)} className="-mr-2 -mt-2 text-parchment-dim">
+        <IconMore />
+      </IconButton>
     </div>
   );
 }
@@ -144,12 +156,15 @@ export function Bookshelf() {
   });
 
   return (
-    <div className="h-dvh-full overflow-y-auto overscroll-contain">
-      <header className="sticky top-0 z-20 bg-espresso/90 pt-safe backdrop-blur-md">
+    <div className="h-dvh-full storybook-bg overflow-y-auto overscroll-contain">
+      <header className="sticky top-0 z-20 bg-espresso/85 pt-safe backdrop-blur-md">
         <div className="px-safe mx-auto flex max-w-6xl items-center gap-2 py-2">
-          <div className="flex flex-1 items-center gap-2">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5">
             <img src="/icons/icon-192.png" alt="" width={40} height={40} className="h-10 w-10 rounded-xl lantern-glow" />
-            <h1 className="font-serif text-2xl tracking-tight text-parchment">Paper Lantern</h1>
+            <div className="relative min-w-0 pb-2">
+              <h1 className="font-serif text-2xl tracking-tight text-parchment">Paper Lantern</h1>
+              <TitleFlourish className="absolute -bottom-1.5 left-0 h-[22px] w-[calc(100%+3.25rem)] max-w-[60vw]" />
+            </div>
           </div>
           <IconButton label="Bedtime sounds" onClick={() => setAudioOpen(true)} active={playing}>
             <IconMoon />
@@ -178,12 +193,15 @@ export function Bookshelf() {
             }}
           />
         </div>
+        <div className="px-safe mx-auto max-w-6xl">
+          <InkRule />
+        </div>
       </header>
 
       <main className="px-safe mx-auto max-w-6xl pb-safe pt-4">
         {resume && filter === 'all' && <ContinueCard book={resume} />}
         {!!allBooks?.length && (
-          <div className="-mx-1 mb-4 flex gap-2 overflow-x-auto px-1 pb-1" role="radiogroup" aria-label="Show">
+          <div className="-mx-1 mb-5 flex gap-2 overflow-x-auto px-1 pb-2 pt-1" role="radiogroup" aria-label="Show">
             {FILTERS.map((f) => (
               <button
                 key={f.id}
@@ -191,9 +209,7 @@ export function Bookshelf() {
                 role="radio"
                 aria-checked={filter === f.id}
                 onClick={() => setFilter(f.id)}
-                className={`tap shrink-0 rounded-full px-4 text-sm transition-colors ${
-                  filter === f.id ? 'bg-amber font-semibold text-espresso' : 'bg-walnut-2 text-parchment ring-1 ring-white/5 active:bg-walnut-3'
-                }`}
+                className={`tap shrink-0 rounded-full px-4 text-sm ${filter === f.id ? 'wash-amber font-semibold' : 'wash-walnut'}`}
               >
                 {f.id === 'favorites' && <IconHeart size={14} filled={filter === 'favorites'} className="-mt-0.5 mr-1 inline" />}
                 {f.id === 'bedtime' && <IconMoon size={14} className="-mt-0.5 mr-1 inline" />}
@@ -224,18 +240,27 @@ export function Bookshelf() {
             </p>
           </div>
         ) : (
-          shelves.map((row, i) => (
-            <section key={i} className="mb-10">
-              <div className="linen rounded-t-2xl px-4 pt-5 sm:px-6">
-                <div className="grid items-end gap-5 pb-4" style={{ gridTemplateColumns: `repeat(${perShelf}, minmax(0, 1fr))` }}>
+          shelves.map((row, i) => {
+            const cols = { gridTemplateColumns: `repeat(${perShelf}, minmax(0, 1fr))` };
+            return (
+              <section key={i} className="mb-9">
+                {/* Covers stand on the plank (their feet sink into its top face). */}
+                <div className="shelf-back z-[1] px-4 pt-6 sm:px-6">
+                  <div className="-mb-[6px] grid items-end gap-5" style={cols}>
+                    {row.map((b) => (
+                      <BookCover key={b.id} book={b} voiced={!!voicedIds?.has(b.id)} />
+                    ))}
+                  </div>
+                </div>
+                <div className="shelf-plank" aria-hidden="true" />
+                <div className="mt-3 grid gap-5 px-4 sm:px-6" style={cols}>
                   {row.map((b) => (
-                    <BookCard key={b.id} book={b} onMenu={setMenu} voiced={!!voicedIds?.has(b.id)} />
+                    <BookCaption key={b.id} book={b} onMenu={setMenu} />
                   ))}
                 </div>
-              </div>
-              <div className="shelf-plank h-4 rounded-b-md" />
-            </section>
-          ))
+              </section>
+            );
+          })
         )}
       </main>
 
@@ -312,13 +337,18 @@ function ContinueCard({ book }: { book: Book }) {
   const progress = book.pageCount > 1 ? book.currentPage / (book.pageCount - 1) : 0;
   const open = () => navigate({ name: 'reader', bookId: book.id });
   return (
-    <section className="linen mb-5 flex items-center gap-4 rounded-3xl border border-amber/20 p-3 shadow-xl sm:p-4" aria-label="Continue reading">
-      <button type="button" onClick={open} aria-label={`Resume ${book.title}`} className="relative w-20 shrink-0 overflow-hidden rounded-r-md rounded-l-sm shadow-[4px_8px_16px_rgba(0,0,0,0.5)] sm:w-24" style={{ aspectRatio: String(Math.max(0.6, Math.min(1.5, book.aspectRatio))) }}>
-        {cover && <img src={cover} alt="" className="h-full w-full object-cover" />}
-        <span className="absolute bottom-1 left-1 rounded-full bg-black/70 px-1.5 text-[10px] font-semibold tabular-nums text-amber">p. {book.currentPage + 1}</span>
-      </button>
+    <section className="paper-card glow-frame mb-6 mt-2 flex items-center gap-4 p-3 sm:p-4" aria-label="Continue reading">
+      <TwigFlourish className="absolute -right-1 -top-5 h-[52px] w-[100px] sm:h-[62px] sm:w-[118px]" />
+      <div className="relative shrink-0">
+        {/* amber watercolor bloom behind the cover, like lantern light */}
+        <span aria-hidden="true" className="pointer-events-none absolute -inset-4 rounded-full bg-[radial-gradient(closest-side,rgba(232,155,60,0.28),rgba(232,155,60,0))] [filter:url(#wash-bleed)]" />
+        <button type="button" onClick={open} aria-label={`Resume ${book.title}`} className="relative block w-20 overflow-hidden rounded-r-md rounded-l-sm shadow-[4px_8px_16px_rgba(0,0,0,0.5)] sm:w-24" style={{ aspectRatio: String(Math.max(0.6, Math.min(1.5, book.aspectRatio))) }}>
+          {cover && <img src={cover} alt="" className="h-full w-full object-cover" />}
+          <span className="absolute bottom-1 left-1 rounded-full bg-black/70 px-1.5 text-[10px] font-semibold tabular-nums text-amber">p. {book.currentPage + 1}</span>
+        </button>
+      </div>
       <div className="min-w-0 flex-1">
-        <p className="text-xs font-semibold uppercase tracking-wider text-amber">Continue reading</p>
+        <p className="truncate font-serif text-sm italic tracking-wide text-amber-soft">Continue reading…</p>
         <h2 className="truncate font-serif text-xl text-parchment">{book.title}</h2>
         <p className="text-xs text-parchment-dim">Page {book.currentPage + 1} of {book.pageCount}</p>
         <ProgressBar value={progress} className="mt-2 max-w-xs" />

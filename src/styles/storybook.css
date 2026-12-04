@@ -1,0 +1,237 @@
+/*
+ * Storybook look: hand-painted watercolor and ink, matching the app icon.
+ * Textures (--paper-grain, --wood-grain) and the SVG filters (#ink-border,
+ * #wash-bleed, #firefly-glow) come from components/StorybookFilters.tsx.
+ * Unlayered on purpose, so these win over Tailwind utilities on the same element.
+ */
+
+:root {
+  --organic-radius: 18px 22px 19px 24px / 21px 17px 23px 18px;
+  --organic-pill: 22px 26px 23px 20px / 24px 21px 26px 22px;
+  --sepia-ink: rgba(92, 52, 18, 0.78);
+  --pale-ink: rgba(214, 180, 132, 0.3);
+}
+
+/* ---- Cold-press paper grain ------------------------------------------------- */
+
+/* Over the page background only: it sits under all content (z-index -1). */
+.paper-grain-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: var(--paper-grain, none);
+  background-size: 256px 256px;
+  mix-blend-mode: soft-light;
+  opacity: 0.07;
+}
+
+/* A faint violet night-sky wash at the top of a screen, like the icon's sky. */
+.storybook-bg {
+  background-image:
+    radial-gradient(120% 55% at 50% -12%, rgba(88, 70, 140, 0.2), rgba(88, 70, 140, 0) 70%),
+    radial-gradient(70% 40% at 88% 4%, rgba(232, 155, 60, 0.06), rgba(232, 155, 60, 0) 70%);
+  background-attachment: local;
+}
+
+/* ---- Paper cards: watercolor wash, grain, hand-inked frame ------------------ */
+
+.paper-card {
+  position: relative;
+  isolation: isolate;
+  border-radius: var(--organic-radius);
+  background-color: #221c17;
+  background-image:
+    radial-gradient(90% 70% at 12% 0%, rgba(255, 220, 170, 0.06), rgba(255, 220, 170, 0) 60%),
+    radial-gradient(80% 90% at 100% 100%, rgba(10, 6, 3, 0.35), rgba(10, 6, 3, 0) 70%),
+    radial-gradient(60% 50% at 70% 30%, rgba(120, 82, 52, 0.12), rgba(120, 82, 52, 0) 70%);
+  box-shadow:
+    0 14px 30px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 228, 190, 0.07),
+    inset 0 0 22px rgba(0, 0, 0, 0.28);
+}
+/* Paper tooth over the card's own wash, under its content. */
+.paper-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background-image: var(--paper-grain, none);
+  background-size: 256px 256px;
+  mix-blend-mode: soft-light;
+  opacity: 0.07;
+  pointer-events: none;
+}
+/* Hand-inked frame: only this border is displaced, never the card's text or art. */
+.paper-card::after,
+.ink-frame::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 1.25px solid var(--pale-ink);
+  filter: url(#ink-border);
+  pointer-events: none;
+}
+.ink-frame { position: relative; }
+.paper-card.glow-frame::after { border-color: rgba(232, 168, 92, 0.42); }
+
+/* Bottom sheets on phones: organic top corners only. */
+.paper-card.sheet-card { border-radius: 22px 26px 0 0 / 24px 20px 0 0; }
+@media (min-width: 640px) {
+  .paper-card.sheet-card { border-radius: var(--organic-radius); }
+}
+
+/* ---- Gouache-wash buttons ---------------------------------------------------- */
+
+.wash-amber,
+.wash-walnut,
+.wash-madder {
+  border-radius: var(--organic-pill);
+  border: 1px solid transparent;
+  transition: filter 150ms ease, transform 120ms ease;
+}
+.wash-amber:active,
+.wash-walnut:active,
+.wash-madder:active { transform: translateY(1px); }
+
+/* Warm amber-ochre watercolor with pigment pooling at the edges. */
+.wash-amber {
+  color: #2a1606;
+  background-color: #e89b3c;
+  background-image:
+    radial-gradient(120% 90% at 28% 12%, rgba(255, 232, 176, 0.55), rgba(255, 232, 176, 0) 55%),
+    radial-gradient(90% 120% at 88% 96%, rgba(168, 86, 20, 0.5), rgba(168, 86, 20, 0) 62%),
+    radial-gradient(40% 60% at 62% 40%, rgba(255, 196, 110, 0.25), rgba(255, 196, 110, 0) 70%),
+    linear-gradient(162deg, #f4c27a 0%, #eaa24a 38%, #dc8a30 70%, #c27424 100%);
+  border-color: var(--sepia-ink);
+  box-shadow: inset 0 0 10px rgba(65, 32, 6, 0.45), 0 4px 12px rgba(0, 0, 0, 0.4);
+  text-shadow: 0 1px 0 rgba(255, 236, 200, 0.35);
+}
+.wash-amber:active { filter: brightness(1.06) saturate(1.05); }
+
+/* Translucent espresso wash with a soft lit top edge. */
+.wash-walnut {
+  color: var(--color-parchment);
+  background-color: rgba(42, 34, 27, 0.82);
+  background-image:
+    linear-gradient(180deg, rgba(255, 226, 190, 0.09) 0%, rgba(255, 226, 190, 0) 42%),
+    radial-gradient(110% 120% at 82% 100%, rgba(8, 5, 3, 0.4), rgba(8, 5, 3, 0) 65%),
+    radial-gradient(70% 80% at 20% 30%, rgba(122, 84, 54, 0.22), rgba(122, 84, 54, 0) 70%);
+  border-color: rgba(206, 168, 122, 0.24);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 228, 192, 0.16),
+    inset 0 0 8px rgba(0, 0, 0, 0.35),
+    0 3px 10px rgba(0, 0, 0, 0.35);
+}
+.wash-walnut:active { filter: brightness(1.18); }
+
+/* Madder-red wash for destructive actions. */
+.wash-madder {
+  color: #fde7e2;
+  background-color: rgba(120, 28, 24, 0.72);
+  background-image:
+    linear-gradient(180deg, rgba(255, 200, 190, 0.1) 0%, rgba(255, 200, 190, 0) 45%),
+    radial-gradient(110% 120% at 85% 100%, rgba(40, 4, 2, 0.45), rgba(40, 4, 2, 0) 65%);
+  border-color: rgba(230, 140, 120, 0.3);
+  box-shadow: inset 0 0 8px rgba(30, 4, 2, 0.45), 0 3px 10px rgba(0, 0, 0, 0.35);
+}
+
+/* Watercolor fill for progress bars. */
+.wash-progress {
+  background-image: linear-gradient(90deg, #c27424 0%, #e89b3c 45%, #f4c27a 100%);
+  box-shadow: 0 0 6px rgba(232, 155, 60, 0.45);
+}
+
+/* ---- Walnut bookshelf -------------------------------------------------------- */
+
+/* Back wall of each shelf: a dark wash with a little lantern light from above. */
+.shelf-back {
+  position: relative;
+  isolation: isolate;
+  border-radius: 18px 22px 0 0 / 21px 17px 0 0;
+  background-color: #1b1612;
+  background-image:
+    radial-gradient(70% 90% at 50% 0%, rgba(232, 155, 60, 0.08), rgba(232, 155, 60, 0) 70%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.35) 100%);
+  box-shadow: inset 0 10px 24px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 228, 190, 0.05);
+}
+.shelf-back::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background-image: var(--paper-grain, none);
+  background-size: 256px 256px;
+  mix-blend-mode: soft-light;
+  opacity: 0.07;
+  pointer-events: none;
+}
+
+/* The plank: a lit top surface the books stand on, a bevelled front edge, wood grain throughout. */
+.shelf-plank {
+  position: relative;
+  height: 30px;
+  margin: 0 -10px;
+  border-radius: 3px 4px 7px 6px / 3px 3px 8px 7px;
+  background-color: #3a2919;
+  background-image:
+    linear-gradient(180deg,
+      /* top surface, lit from above and fading toward the back wall */
+      rgba(0, 0, 0, 0.35) 0px,
+      rgba(255, 214, 160, 0.1) 4px,
+      rgba(255, 214, 160, 0.2) 11px,
+      /* bevel: a bright rounded nose, then the front face */
+      rgba(255, 226, 180, 0.42) 12px,
+      rgba(255, 226, 180, 0.12) 14px,
+      rgba(0, 0, 0, 0) 16px,
+      rgba(0, 0, 0, 0.12) 22px,
+      rgba(0, 0, 0, 0.5) 100%),
+    var(--wood-grain, linear-gradient(180deg, #5a3c24, #2b1f15));
+  background-size: 100% 100%, 512px 64px;
+  box-shadow:
+    0 14px 20px rgba(0, 0, 0, 0.55),
+    0 3px 4px rgba(0, 0, 0, 0.45),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.55);
+}
+/* Darker end grain at both ends of the plank. */
+.shelf-plank::before,
+.shelf-plank::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 10px;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0));
+  border-radius: inherit;
+}
+.shelf-plank::before { left: 0; }
+.shelf-plank::after { right: 0; transform: scaleX(-1); }
+
+/* A book standing on the plank, with a soft contact shadow where it touches. */
+.book-standing { position: relative; }
+.book-standing::after {
+  content: '';
+  position: absolute;
+  left: 4%;
+  right: -2%;
+  bottom: -4px;
+  height: 11px;
+  z-index: -1;
+  background: radial-gradient(50% 50% at 50% 50%, rgba(0, 0, 0, 0.62), rgba(0, 0, 0, 0) 100%);
+  filter: blur(1.5px);
+  pointer-events: none;
+}
+
+/* ---- Flourishes -------------------------------------------------------------- */
+
+.firefly { animation: firefly-twinkle 3.4s ease-in-out infinite; }
+@keyframes firefly-twinkle {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .firefly { animation: none; }
+}
