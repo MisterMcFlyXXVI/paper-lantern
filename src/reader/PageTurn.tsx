@@ -103,7 +103,7 @@ function CastShadow({ box, anchor, phase }: { box: { x: number; y: number; w: nu
         className="turn-cast"
         style={{
           transformOrigin: `${anchor} center`,
-          background: `linear-gradient(${anchor === 'left' ? '90deg' : '270deg'}, rgba(12,8,4,0.62) 0%, rgba(12,8,4,0.34) 22%, rgba(12,8,4,0.12) 55%, rgba(12,8,4,0) 100%)`,
+          background: `linear-gradient(${anchor === 'left' ? '90deg' : '270deg'}, rgba(12,8,4,0.5) 0%, rgba(12,8,4,0.28) 22%, rgba(12,8,4,0.12) 55%, rgba(12,8,4,0) 100%)`,
           animationName: phase === 'leave' ? 'cast-leave' : 'cast-land',
         }}
       />
