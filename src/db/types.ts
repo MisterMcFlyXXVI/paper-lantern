@@ -51,6 +51,8 @@ export interface Page {
   width: number;
   height: number;
   filterSettings: FilterSettings | null;
+  /** Set when this page was cut from a two-page spread, so the halves always pair up again. */
+  half?: 'left' | 'right';
 }
 
 export interface ScanDraftPage {

@@ -6,6 +6,7 @@
 import { saveBook, uid } from '../db/db';
 import type { Book, Page } from '../db/types';
 import { MAX_SOURCE_EDGE, canvasToBlob, makeCanvas, makeThumbnail, releaseCanvas } from '../lib/image';
+import { detectCoverSolo } from './pairing';
 
 type PdfJs = typeof import('pdfjs-dist');
 type PDFDocumentProxy = import('pdfjs-dist').PDFDocumentProxy;
@@ -131,9 +132,9 @@ export async function importPdf(probe: PdfProbe, opts: ImportOptions): Promise<s
 
       if (split) {
         const half = Math.floor(canvas.width / 2);
-        for (const [sx, sw] of [
-          [0, half],
-          [half, canvas.width - half],
+        for (const [sx, sw, side] of [
+          [0, half, 'left'],
+          [half, canvas.width - half, 'right'],
         ] as const) {
           const c = makeCanvas(sw, canvas.height);
           c.getContext('2d', { alpha: false })!.drawImage(canvas, sx, 0, sw, canvas.height, 0, 0, sw, canvas.height);
@@ -145,6 +146,7 @@ export async function importPdf(probe: PdfProbe, opts: ImportOptions): Promise<s
             width: c.width,
             height: c.height,
             filterSettings: null,
+            half: side,
           });
           releaseCanvas(c);
         }
@@ -161,6 +163,8 @@ export async function importPdf(probe: PdfProbe, opts: ImportOptions): Promise<s
       }
       releaseCanvas(canvas);
     }
+    opts.onProgress?.(total, total, 'Matching facing pages…');
+    const coverSolo = firstSplit ? false : await detectCoverSolo(pages);
     opts.onProgress?.(total, total, 'Saving to your shelf…');
 
     const book: Book = {
@@ -175,7 +179,7 @@ export async function importPdf(probe: PdfProbe, opts: ImportOptions): Promise<s
       createdAt: Date.now(),
       isStarter: false,
       source: 'pdf',
-      coverSolo: !firstSplit,
+      coverSolo,
     };
     await saveBook(book, pages);
     return bookId;

@@ -6,7 +6,7 @@ import { navigate } from '../lib/router';
 import { onPersist } from '../lib/lifecycle';
 import { useViewport } from '../lib/useViewport';
 import { clamp } from '../lib/image';
-import { buildViews, layoutView, useTwoPages, viewIndexForPage, type Slot } from './layout';
+import { buildViews, hasPairs, layoutView, wantsTwoPages, viewIndexForPage, type Slot } from './layout';
 import { PagesToggle } from './PagesToggle';
 import { PageTurnLayer, SpineCrease, StaticPage, TURN_MS, type Turn } from './PageTurn';
 import { NarrationPanel } from './NarrationPanel';
@@ -17,7 +17,7 @@ import { TheaterMode, requestFullscreen, exitFullscreen } from './TheaterMode';
 import { AudioPanel } from '../audio/AudioPanel';
 import { useAudioState } from '../audio/engine';
 import { IconButton } from '../components/ui';
-import { IconBack, IconFullscreen, IconMic, IconMoon, IconNext, IconPlay, IconSpread, IconSpyglass, IconStop, IconTV } from '../components/Icons';
+import { IconBack, IconFullscreen, IconMic, IconMoon, IconNext, IconPlay, IconShift, IconSpread, IconSpyglass, IconStop, IconTV } from '../components/Icons';
 
 const HUD_TIMEOUT = 3000;
 const MAX_ZOOM = 5;
@@ -64,9 +64,10 @@ export function Reader({ bookId }: { bookId: string }) {
   // ---- spread / view model ------------------------------------------------
   const mode: SpreadMode = book?.spreadMode ?? 'auto';
   const landscape = vp.w > vp.h;
-  const spread = useTwoPages(mode, vp.w, vp.h, pages);
   const coverSolo = book?.coverSolo ?? true;
-  const views = useMemo(() => buildViews(pages?.length ?? 0, spread, coverSolo), [pages, spread, coverSolo]);
+  const pairable = useMemo(() => !!pages && hasPairs(pages, coverSolo), [pages, coverSolo]);
+  const spread = pairable && wantsTwoPages(mode, vp.w, vp.h, pages);
+  const views = useMemo(() => buildViews(pages ?? [], spread, coverSolo), [pages, spread, coverSolo]);
   const initialised = useRef(false);
   const currentPage = views[viewIx]?.[0] ?? 0;
 
@@ -369,8 +370,19 @@ export function Reader({ bookId }: { bookId: string }) {
       showHint('Turn your device sideways to see two pages side by side');
       return;
     }
+    if (two && !pairable) {
+      showHint('These pages are already full two-page spreads, so each one fills the screen on its own');
+      return;
+    }
     if (two === spread) return;
     void db.books.update(bookId, { spreadMode: two ? 'spread' : 'single' });
+    pokeHud();
+  };
+  /** Wrong pages facing each other? Shift every pair by one page. */
+  const shiftPairs = () => {
+    setTurn(null);
+    void db.books.update(bookId, { coverSolo: !coverSolo });
+    showHint(coverSolo ? 'Pages now pair 1–2, 3–4…' : 'First page now stands alone, then 2–3, 4–5…');
     pokeHud();
   };
   const setTwoRef = useRef(setTwoPages);
@@ -449,7 +461,14 @@ export function Reader({ bookId }: { bookId: string }) {
             <h1 className="truncate font-serif text-lg text-parchment">{book?.title}</h1>
           </div>
           {landscape && pages && pages.length > 1 ? (
-            <PagesToggle two={spread} onChange={setTwoPages} compact={vp.w < 700} />
+            <>
+              <PagesToggle two={spread} onChange={setTwoPages} compact={vp.w < 700} />
+              {spread && (
+                <IconButton label="Shift page pairs (if the wrong pages face each other)" onClick={shiftPairs}>
+                  <IconShift />
+                </IconButton>
+              )}
+            </>
           ) : (
             pages && pages.length > 1 && vp.w >= 480 && (
               <IconButton label="Two-page spread (landscape only)" onClick={() => setTwoPages(true)} className="opacity-60">

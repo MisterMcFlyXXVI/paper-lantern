@@ -109,7 +109,7 @@ export function Scanner() {
         if (graded !== warped) releaseCanvas(warped);
         const parts = spread ? splitSpread(graded) : [graded];
         if (spread) releaseCanvas(graded);
-        for (const c of parts) {
+        for (const [pi, c] of parts.entries()) {
           if (!cover) {
             cover = await makeThumbnail(c, c.width, c.height);
             aspect = c.width / c.height;
@@ -122,6 +122,7 @@ export function Scanner() {
             width: c.width,
             height: c.height,
             filterSettings: filter,
+            ...(spread ? { half: pi === 0 ? ('left' as const) : ('right' as const) } : {}),
           });
           releaseCanvas(c);
         }

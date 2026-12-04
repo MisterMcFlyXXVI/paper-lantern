@@ -25,6 +25,7 @@ export const IconSpyglass = (p: P) => (<svg {...base(p)}><circle cx="10.5" cy="1
 export const IconTV = (p: P) => (<svg {...base(p)}><rect x="3" y="5" width="18" height="12" rx="2" /><path d="M8 21h8M12 17v4" /></svg>);
 export const IconSpread = (p: P) => (<svg {...base(p)}><path d="M12 6c-2-1.5-5-2-9-1.5v14c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5v-14c-4-.5-7 0-9 1.5zM12 6v14" /></svg>);
 export const IconSingle = (p: P) => (<svg {...base(p)}><rect x="6" y="3.5" width="12" height="17" rx="1.5" /><path d="M9 8h6M9 11.5h6" /></svg>);
+export const IconShift = (p: P) => (<svg {...base(p)}><path d="M3 5.5c2.6-.4 4.6 0 6 1v12c-1.4-1-3.4-1.4-6-1zM21 5.5c-2.6-.4-4.6 0-6 1v12c1.4-1 3.4-1.4 6-1z" /><path d="M10.5 10h3M12 8.5l1.5 1.5-1.5 1.5M13.5 14h-3M12 12.5L10.5 14l1.5 1.5" /></svg>);
 export const IconFullscreen = (p: P) => (<svg {...base(p)}><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>);
 export const IconVolume = (p: P) => (<svg {...base(p)}><path d="M4 9h4l5-4v14l-5-4H4z" /><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" /></svg>);
 export const IconMute = (p: P) => (<svg {...base(p)}><path d="M4 9h4l5-4v14l-5-4H4z" /><path d="M17 9l5 6M22 9l-5 6" /></svg>);

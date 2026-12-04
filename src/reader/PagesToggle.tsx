@@ -2,7 +2,7 @@ import { IconSingle, IconSpread } from '../components/Icons';
 
 /**
  * "1 | 2" pages-per-view switch for landscape screens. Big, labelled targets so
- * it reads at a glance in a dim bedroom; arrow keys move between the options.
+ * it reads at a glance in a dim bedroom; the arrow keys stay free for turning pages.
  */
 export function PagesToggle({ two, onChange, compact = false }: { two: boolean; onChange: (two: boolean) => void; compact?: boolean }) {
   const opt = (value: boolean, label: string, icon: React.ReactNode, n: string) => (
@@ -13,13 +13,6 @@ export function PagesToggle({ two, onChange, compact = false }: { two: boolean; 
       aria-label={label}
       title={label}
       onClick={() => onChange(value)}
-      onKeyDown={(e) => {
-        if (['ArrowLeft', 'ArrowRight'].includes(e.key)) {
-          e.preventDefault();
-          e.stopPropagation();
-          onChange(!two);
-        }
-      }}
       className={`tap inline-flex items-center gap-1.5 rounded-full px-3 text-sm transition-colors ${
         two === value ? 'bg-amber font-semibold text-espresso' : 'text-parchment active:bg-white/10'
       }`}

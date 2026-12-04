@@ -1,16 +1,48 @@
 import type { Page } from '../db/types';
 
+type PageShape = Pick<Page, 'width' | 'height'> & { half?: Page['half'] };
+
+/** A page that is already a full two-page spread (a wide scan or PDF page). */
+export const WIDE_PAGE = 1.4;
+export const isWide = (p: Pick<Page, 'width' | 'height'>) => p.width / p.height > WIDE_PAGE;
+
 /**
- * Group pages into "views". Spread mode follows picture-book convention:
- * the cover stands alone on the right, then facing pairs (1,2), (3,4)…
+ * Group pages into "views" (what's on screen at once). In two-page mode:
+ * - halves cut from the same spread always pair (left + right),
+ * - pages that are already wide spreads stand alone,
+ * - other pages pair up in runs. `coverSolo` decides the first run: true keeps
+ *   the first page alone (a cover), false pairs it with the next page.
  */
-export function buildViews(pageCount: number, spread: boolean, coverSolo = true): number[][] {
-  if (!spread) return Array.from({ length: pageCount }, (_, i) => [i]);
-  const start = coverSolo ? 1 : 0;
-  const views: number[][] = coverSolo && pageCount ? [[0]] : [];
-  for (let i = start; i < pageCount; i += 2) views.push(i + 1 < pageCount ? [i, i + 1] : [i]);
+export function buildViews(pages: PageShape[], spread: boolean, coverSolo = true): number[][] {
+  const n = pages.length;
+  if (!spread) return Array.from({ length: n }, (_, i) => [i]);
+  const isPair = (i: number) => pages[i]?.half === 'left' && pages[i + 1]?.half === 'right';
+  const views: number[][] = [];
+  let firstRun = true;
+  let i = 0;
+  while (i < n) {
+    if (isWide(pages[i])) {
+      views.push([i++]);
+      continue;
+    }
+    if (isPair(i)) {
+      views.push([i, i + 1]);
+      i += 2;
+      continue;
+    }
+    let j = i;
+    while (j < n && !isWide(pages[j]) && !isPair(j)) j++;
+    let k = i;
+    if (firstRun && coverSolo) views.push([k++]);
+    for (; k < j; k += 2) views.push(k + 1 < j ? [k, k + 1] : [k]);
+    firstRun = false;
+    i = j;
+  }
   return views;
 }
+
+/** Can two-page mode actually put two pages side by side anywhere in this book? */
+export const hasPairs = (pages: PageShape[], coverSolo: boolean) => buildViews(pages, true, coverSolo).some((v) => v.length === 2);
 
 export function viewIndexForPage(views: number[][], page: number) {
   const i = views.findIndex((v) => v.includes(page));
@@ -52,7 +84,7 @@ export function pagesArePortrait(pages: Pick<Page, 'width' | 'height'>[]) {
  * One page or two? Portrait screens always show one page (two would be too small).
  * In landscape the reader's choice wins ('single' / 'spread'); 'auto' pairs portrait pages.
  */
-export function useTwoPages(mode: 'single' | 'spread' | 'auto', vw: number, vh: number, pages: Pick<Page, 'width' | 'height'>[] | undefined) {
+export function wantsTwoPages(mode: 'single' | 'spread' | 'auto', vw: number, vh: number, pages: Pick<Page, 'width' | 'height'>[] | undefined) {
   if (!pages || pages.length < 2 || vw <= vh) return false;
   if (mode === 'spread') return true;
   if (mode === 'single') return false;
@@ -89,8 +121,14 @@ export function layoutView(
     ];
   }
   const p = viewPages[0];
+  if (isWide(p)) {
+    // Already a full spread: let it fill the screen.
+    const [box] = fitRow([p], w, h, pad);
+    return [{ page: p, box, side: 'center' }];
+  }
   const [l, r] = fitRow([p, p], w, h, pad);
-  return isCoverView ? [{ page: p, box: r, side: 'right' }] : [{ page: p, box: l, side: 'left' }];
+  const right = p.half ? p.half === 'right' : isCoverView;
+  return right ? [{ page: p, box: r, side: 'right' }] : [{ page: p, box: l, side: 'left' }];
 }
 
 export const slotOn = (slots: Slot[], side: Side) => slots.find((s) => s.side === side);

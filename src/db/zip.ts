@@ -20,7 +20,7 @@ export async function exportBookZip(bookId: string): Promise<{ blob: Blob; filen
   const pageMeta = pages.map((p) => {
     const name = `pages/${String(p.pageIndex).padStart(4, '0')}.${extFor(p.imageBlob)}`;
     zip.file(name, p.imageBlob);
-    return { file: name, pageIndex: p.pageIndex, width: p.width, height: p.height, filterSettings: p.filterSettings };
+    return { file: name, pageIndex: p.pageIndex, width: p.width, height: p.height, filterSettings: p.filterSettings, half: p.half };
   });
   const voices = await db.voiceovers.where('bookId').equals(bookId).toArray();
   const voiceMeta = voices.map((v) => {
@@ -61,6 +61,7 @@ export async function importBookZip(file: Blob): Promise<string> {
       width: p.width,
       height: p.height,
       filterSettings: p.filterSettings ?? null,
+      ...(p.half === 'left' || p.half === 'right' ? { half: p.half } : {}),
     });
   }
   const book: Book = {
