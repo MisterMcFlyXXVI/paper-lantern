@@ -5,25 +5,26 @@ It runs entirely in the browser: no backend, no accounts, no API keys. Books liv
 
 ## Features
 
-- **Bookshelf:** walnut shelves with reading progress, two procedurally painted starter stories, and per-book `.zip` export/import.
+- **Bookshelf:** walnut shelves with reading progress, two procedurally painted starter stories, and per-book `.zip` export/import (narration recordings included). The flagship starter, *The Moon Who Lost Her Glow*, has a cover plus 8 watercolour-and-ink spreads full of tiny hidden critters and named constellations to hunt for with the Spyglass.
 - **PDF import:** pdf.js (bundled locally, worker included) renders pages up to a 3072px long edge. Wide spreads (aspect > 1.35) are auto-detected and can be split down the spine.
-- **Book scanner:** rear camera with a framing guide (single page or two-page spread). You can also import photos. A 4-corner perspective cropper flattens the page with a homography warp that runs in a Web Worker.
-- **Illustration-safe colour grading (WebGL2):** removes paper/lamp casts while keeping the paper cream, lifts shadows and gutters, compresses glare, and adds vibrance and gentle contrast. Includes hold-to-compare and batch apply.
-- **Reader:** swipe or tap-edge page turns, pinch and double-tap zoom, single/spread modes (auto spread on landscape tablets and TVs), and a HUD that hides after 3 s.
+- **Book scanner:** rear camera with a framing guide (single page or two-page spread). You can also import photos. A 4-corner perspective cropper flattens the page with a homography warp that runs in a Web Worker. **Auto-Detect Page Edges** finds the page outline for you, and while dragging a corner a 4× zoom loupe floats above your finger so you can place it exactly.
+- **Illustration-safe colour grading (WebGL2):** removes paper/lamp casts while keeping the paper cream, lifts shadows without greying black ink, has a **Spine gutter shadow lift** (auto-detects which side the spine is on), rolls off blown-out white glare only (saturated yellows, peaches and sky-blues are left alone), and adds vibrance and gentle contrast. Includes hold-to-compare and batch apply.
+- **Reader:** 3D page-turn animation with a soft spine shadow in spread mode, swipe or tap-edge page turns, pinch and double-tap zoom, single/spread modes (auto spread on landscape tablets and TVs), and a HUD that hides after 3 s.
 - **Spyglass loupe:** draggable 2×/3×/4× lens that samples full-resolution source canvases, with optional "Lantern Spotlight".
-- **Theater / TV mode:** 16:9 letterboxed, chrome-free, optional Ken Burns drift, Fullscreen API, and Presentation API casting. AirPlay and tab-cast mirroring also work.
+- **Theater / TV mode:** 16:9 letterboxed and chrome-free. It asks for landscape, hides the cursor and controls after 2 s, and offers Ken Burns drift (Slow/Off). A small corner pill holds Spyglass, Sounds, Narration and a **Show it on the TV** helper covering AirPlay mirroring, Chrome tab casting, Android casting and the Presentation API.
+- **Parent narration:** record your own voice for each page from the mic button in the reader. It uses MediaRecorder (`audio/mp4` on iPhone/iPad, `audio/webm` elsewhere), and recordings are stored in IndexedDB. Play Narration replays them, and Auto-play on page turn softly ducks the bedtime sounds while your voice plays.
 - **Bedtime sounds:** rain, crickets and breeze, music box, and hearth, all synthesized with Web Audio. Includes a master volume, mute, and a sleep timer with a 15 s fade.
 
 ## Project layout
 
 ```
 src/
-  db/          Dexie schema, starter-book painter, zip backup, storage quota
+  db/          Dexie schema (books, pages, voiceovers), starter-book painters (db/starter), zip backup, storage quota
   import/      PDF importer (pdf.js legacy build + local worker)
   scanner/     camera capture, corner cropper, homography + warp worker, draft autosave
   webgl/       colour-grading shader + paper-colour estimator
   reader/      reader, spyglass, theater mode, presentation receiver
-  audio/       procedural Web Audio engine + panel
+  audio/       procedural Web Audio engine + panel, voice recording/narration playback
   components/  bookshelf, settings, shared UI
   lib/         router, lifecycle persistence, image helpers
 scripts/       pdf.js asset copier, icon generator

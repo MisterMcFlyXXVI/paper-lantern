@@ -3,9 +3,9 @@ import type { FilterSettings } from '../db/types';
 import type { Pt } from './homography';
 import { warpPhoto } from './warp';
 import { ColorGrader, PRESETS, isWebGL2Supported } from '../webgl/grader';
-import { estimatePaperColor } from '../webgl/analyze';
+import { estimateGutterX, estimatePaperColor } from '../webgl/analyze';
 import { cappedDPR, releaseCanvas } from '../lib/image';
-import { Button, Slider, Toggle } from '../components/ui';
+import { Button, Segmented, Slider, Toggle } from '../components/ui';
 import { IconWand } from '../components/Icons';
 
 const PREVIEW_EDGE = 1600;
@@ -17,6 +17,7 @@ export function ColorStudio({
   onChange,
   onApplyAll,
   pageCount,
+  spread,
 }: {
   blob: Blob;
   corners: Pt[];
@@ -24,6 +25,7 @@ export function ColorStudio({
   onChange: (f: FilterSettings) => void;
   onApplyAll: (f: FilterSettings) => void;
   pageCount: number;
+  spread: boolean;
 }) {
   const boxRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -71,9 +73,14 @@ export function ColorStudio({
     return () => ro.disconnect();
   }, []);
 
-  // Auto-sample the paper colour for pages that haven't been tuned yet.
+  // Auto-sample paper colour and spine side for pages that haven't been tuned yet.
   useEffect(() => {
-    if (src && !filter.paperColor) onChange({ ...filter, paperColor: estimatePaperColor(src, src.width, src.height) });
+    if (!src) return;
+    const patch: Partial<FilterSettings> = {};
+    if (!filter.paperColor) patch.paperColor = estimatePaperColor(src, src.width, src.height);
+    if (filter.gutterX === undefined) patch.gutterX = spread ? 0.5 : estimateGutterX(src, src.width, src.height);
+    if (filter.gutterLift === undefined) patch.gutterLift = 0.4;
+    if (Object.keys(patch).length) onChange({ ...filter, ...patch });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [src]);
 
@@ -155,7 +162,28 @@ export function ColorStudio({
           <Slider label="Lamp-cast removal" value={filter.whiteBalance} min={0} max={1} onChange={(v) => set({ whiteBalance: v })} format={(v) => `${Math.round(v * 100)}%`} />
           <Slider label="Warmth" value={filter.warmth} min={-1} max={1} onChange={(v) => set({ warmth: v })} format={(v) => (v > 0 ? `+${v.toFixed(2)}` : v.toFixed(2))} />
           <Slider label="Shadow & gutter lift" value={filter.shadowLift} min={0} max={1} onChange={(v) => set({ shadowLift: v })} format={(v) => `${Math.round(v * 100)}%`} />
-          <Slider label="Glare compression" value={filter.glare} min={0} max={1} onChange={(v) => set({ glare: v })} format={(v) => `${Math.round(v * 100)}%`} />
+          <div className="mt-1 flex items-center justify-between gap-2">
+            <span className="text-sm text-parchment-dim">Spine side</span>
+            <Segmented<number>
+              value={filter.gutterX ?? -1}
+              onChange={(v) => set({ gutterX: v })}
+              options={[
+                { value: 0, label: 'Left' },
+                { value: 0.5, label: 'Centre' },
+                { value: 1, label: 'Right' },
+                { value: -1, label: 'Off' },
+              ]}
+            />
+          </div>
+          <Slider
+            label="Spine gutter shadow lift"
+            value={filter.gutterLift ?? 0}
+            min={0}
+            max={1}
+            onChange={(v) => set({ gutterLift: v, gutterX: (filter.gutterX ?? -1) < 0 ? (spread ? 0.5 : 0) : filter.gutterX })}
+            format={(v) => `${Math.round(v * 100)}%`}
+          />
+          <Slider label="Glare roll-off (white reflections only)" value={filter.glare} min={0} max={1} onChange={(v) => set({ glare: v })} format={(v) => `${Math.round(v * 100)}%`} />
           <Slider label="Vibrance" value={filter.vibrance} min={-1} max={1} onChange={(v) => set({ vibrance: v })} />
           <Slider label="Gentle contrast" value={filter.contrast} min={-1} max={1} onChange={(v) => set({ contrast: v })} />
           <Slider label="Exposure" value={filter.exposure} min={-1} max={1} onChange={(v) => set({ exposure: v })} />

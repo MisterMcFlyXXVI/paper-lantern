@@ -1,8 +1,11 @@
 import JSZip from 'jszip';
 import { db, getPages, uid, saveBook } from './db';
-import type { Book, Page } from './types';
+import type { Book, Page, VoiceOver } from './types';
 
 const FORMAT = 'paper-lantern-book@1';
+
+const audioExt = (b: Blob) => (b.type.includes('mp4') || b.type.includes('aac') ? 'm4a' : b.type.includes('ogg') ? 'ogg' : 'webm');
+const audioMime = (name: string) => (name.endsWith('.m4a') ? 'audio/mp4' : name.endsWith('.ogg') ? 'audio/ogg' : 'audio/webm');
 
 const extFor = (b: Blob) => (b.type === 'image/png' ? 'png' : b.type === 'image/webp' ? 'webp' : 'jpg');
 
@@ -19,7 +22,16 @@ export async function exportBookZip(bookId: string): Promise<{ blob: Blob; filen
     zip.file(name, p.imageBlob);
     return { file: name, pageIndex: p.pageIndex, width: p.width, height: p.height, filterSettings: p.filterSettings };
   });
-  zip.file('book.json', JSON.stringify({ format: FORMAT, book: { ...meta, cover: coverName }, pages: pageMeta }, null, 2));
+  const voices = await db.voiceovers.where('bookId').equals(bookId).toArray();
+  const voiceMeta = voices.map((v) => {
+    const name = `voice/${String(v.pageIndex).padStart(4, '0')}.${audioExt(v.audioBlob)}`;
+    zip.file(name, v.audioBlob);
+    return { file: name, pageIndex: v.pageIndex, durationMs: v.durationMs, createdAt: v.createdAt, mime: v.audioBlob.type };
+  });
+  zip.file(
+    'book.json',
+    JSON.stringify({ format: FORMAT, book: { ...meta, cover: coverName }, pages: pageMeta, voiceovers: voiceMeta }, null, 2),
+  );
   const blob = await zip.generateAsync({ type: 'blob', compression: 'STORE' });
   const safe = book.title.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'book';
   return { blob, filename: `${safe}.paperlantern.zip` };
@@ -65,7 +77,21 @@ export async function importBookZip(file: Blob): Promise<string> {
     source: 'zip',
     coverSolo: data.book.coverSolo ?? true,
   };
+  const voiceovers: VoiceOver[] = [];
+  for (const v of data.voiceovers ?? []) {
+    const f = zip.file(v.file);
+    if (!f) continue;
+    voiceovers.push({
+      id: uid(),
+      bookId: id,
+      pageIndex: v.pageIndex,
+      audioBlob: new Blob([await f.async('arraybuffer')], { type: v.mime || audioMime(v.file) }),
+      durationMs: v.durationMs ?? 0,
+      createdAt: v.createdAt ?? Date.now(),
+    });
+  }
   await saveBook(book, pages);
+  if (voiceovers.length) await db.voiceovers.bulkPut(voiceovers);
   return id;
 }
 

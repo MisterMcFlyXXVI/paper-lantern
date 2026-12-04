@@ -57,6 +57,10 @@ export function useAudioState(): AudioState {
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
 let comp: DynamicsCompressorNode | null = null;
+let duckGain: GainNode | null = null;
+let ducked = false;
+/** Ambient level while a parent's narration is playing (~40% quieter). */
+const DUCK_LEVEL = 0.6;
 const voices = new Map<SoundId, () => void>();
 const noiseCache = new Map<string, AudioBuffer>();
 
@@ -69,7 +73,9 @@ function ensureCtx(): AudioContext {
     comp.ratio.value = 3;
     master = ctx.createGain();
     master.gain.value = 0;
-    master.connect(comp).connect(ctx.destination);
+    duckGain = ctx.createGain();
+    duckGain.gain.value = ducked ? DUCK_LEVEL : 1;
+    master.connect(duckGain).connect(comp).connect(ctx.destination);
   }
   if (ctx.state !== 'running') void ctx.resume();
   return ctx;
@@ -521,4 +527,14 @@ export async function initAudio() {
 
 export function resumeSounds(ids: SoundId[]) {
   for (const id of ids) toggleSound(id, true);
+}
+
+/** Duck the ambient soundscape while narration plays, and restore it afterwards. */
+export function setDucked(on: boolean) {
+  ducked = on;
+  if (!ctx || !duckGain) return;
+  const t = ctx.currentTime;
+  duckGain.gain.cancelScheduledValues(t);
+  duckGain.gain.setValueAtTime(duckGain.gain.value, t);
+  duckGain.gain.linearRampToValueAtTime(on ? DUCK_LEVEL : 1, t + (on ? 0.4 : 1.2));
 }

@@ -48,3 +48,39 @@ export function shouldAutoSpread(vw: number, vh: number, pages: Pick<Page, 'widt
   const avg = sample.reduce((a, p) => a + p.width / p.height, 0) / sample.length;
   return avg < 1.1; // portrait-ish pages pair nicely side by side
 }
+
+export type Side = 'left' | 'right' | 'center';
+export interface Slot { page: Page; box: Box; side: Side }
+
+/**
+ * Place a view's pages like an open book. In spread mode a lone cover sits on the
+ * right of the spine and a lone final page on the left, so page turns pivot on a
+ * consistent spine position.
+ */
+export function layoutView(
+  viewPages: Page[],
+  spread: boolean,
+  isCoverView: boolean,
+  totalPages: number,
+  w: number,
+  h: number,
+  pad: number,
+): Slot[] {
+  if (!viewPages.length) return [];
+  if (!spread || totalPages <= 1) {
+    const [box] = fitRow([viewPages[0]], w, h, pad);
+    return [{ page: viewPages[0], box, side: 'center' }];
+  }
+  if (viewPages.length === 2) {
+    const [l, r] = fitRow(viewPages, w, h, pad);
+    return [
+      { page: viewPages[0], box: l, side: 'left' },
+      { page: viewPages[1], box: r, side: 'right' },
+    ];
+  }
+  const p = viewPages[0];
+  const [l, r] = fitRow([p, p], w, h, pad);
+  return isCoverView ? [{ page: p, box: r, side: 'right' }] : [{ page: p, box: l, side: 'left' }];
+}
+
+export const slotOn = (slots: Slot[], side: Side) => slots.find((s) => s.side === side);

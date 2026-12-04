@@ -16,6 +16,12 @@ export interface FilterSettings {
   contrast: number;
   /** -1..1 — exposure. */
   exposure: number;
+  /** 0..1 — spine gutter midtone lift (optional for drafts saved before Phase 2). */
+  gutterLift?: number;
+  /** Spine position across the page, 0..1 (0 = left edge, 0.5 = centre of a spread); -1 = none. */
+  gutterX?: number;
+  /** Gutter falloff width as a fraction of page width. */
+  gutterWidth?: number;
   /** Sampled paper colour used for white-balance, linear-ish 0..1 RGB. */
   paperColor?: [number, number, number];
 }
@@ -72,4 +78,14 @@ export interface ScanDraft {
 export interface KV {
   key: string;
   value: unknown;
+}
+
+/** A parent's recorded narration for one page (stored only on this device). */
+export interface VoiceOver {
+  id: string;
+  bookId: string;
+  pageIndex: number;
+  audioBlob: Blob;
+  durationMs: number;
+  createdAt: number;
 }

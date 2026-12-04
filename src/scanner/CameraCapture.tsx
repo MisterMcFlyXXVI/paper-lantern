@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { guideRect, guideToVideoCorners, DEFAULT_CORNERS } from './guide';
+import { detectPageCorners } from './autoCrop';
 import type { Pt } from './homography';
 import { canvasToBlob, makeCanvas, releaseCanvas } from '../lib/image';
 import { Segmented } from '../components/ui';
@@ -168,10 +169,18 @@ export function CameraCapture({
           accept="image/*"
           multiple
           className="hidden"
-          onChange={(e) => {
+          onChange={async (e) => {
             const files = [...(e.target.files ?? [])];
             e.target.value = '';
-            if (files.length) onCapture(files.map((f) => ({ blob: f, corners: DEFAULT_CORNERS.map((p) => [...p] as Pt) })));
+            if (!files.length) return;
+            // Seed each imported photo's corners with automatic page-edge detection.
+            const caps = await Promise.all(
+              files.map(async (f) => ({
+                blob: f as Blob,
+                corners: (await detectPageCorners(f).catch(() => null)) ?? DEFAULT_CORNERS.map((p) => [...p] as Pt),
+              })),
+            );
+            onCapture(caps);
           }}
         />
       </div>

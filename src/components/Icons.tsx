@@ -40,3 +40,7 @@ export const IconCast = (p: P) => (<svg {...base(p)}><path d="M3 17a4 4 0 0 1 4 
 export const IconSun = (p: P) => (<svg {...base(p)}><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>);
 export const IconLantern = (p: P) => (<svg {...base(p)}><path d="M12 2v2M9 4h6M8 6c-1.5 3-1.5 9 0 12h8c1.5-3 1.5-9 0-12z" /><path d="M9 20h6" /></svg>);
 export const IconRotate = (p: P) => (<svg {...base(p)}><path d="M4 12a8 8 0 1 0 2.3-5.7L4 8.6M4 4v4.6h4.6" /></svg>);
+export const IconMic = (p: P) => (<svg {...base(p)}><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" /></svg>);
+export const IconPlay = (p: P) => (<svg {...base(p)}><path d="M7 5.5v13l11-6.5z" fill="currentColor" /></svg>);
+export const IconStop = (p: P) => (<svg {...base(p)}><rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="currentColor" /></svg>);
+export const IconHelp = (p: P) => (<svg {...base(p)}><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7M12 17h.01" /></svg>);

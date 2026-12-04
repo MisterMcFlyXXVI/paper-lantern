@@ -5,12 +5,17 @@
  * Every stage is a gentle, bounded adjustment:
  *   1. Paper white-balance: divide out the sampled paper tint (e.g. yellow lamp cast),
  *      aiming at a warm cream rather than sterile white so paper grain stays creamy.
- *   2. Shadow & gutter lift: uses a heavily-blurred mip level as a local illumination
- *      estimate and gently flattens dark falloff (spine creases, vignetting) — like a
- *      soft flat-field — while sparing bright pastel regions.
- *   3. Glare compression: soft-knee roll-off for near-white, desaturated, locally-bright
- *      specular hotspots, pulled back toward the surrounding pigment.
- *   4. Vibrance + gentle S-curve contrast to restore washed-out pigment.
+ *   2. Shadow lift: uses a heavily-blurred mip level as a local illumination estimate
+ *      and gently flattens dark falloff (vignetting) — a soft flat-field — while sparing
+ *      bright pastel regions and never lifting black ink outlines.
+ *   3. Spine gutter lift: a horizontal falloff from the spine position that brightens
+ *      darker *midtones* near the inner edge (curved-page shadow). Pixels much darker
+ *      than their neighbourhood (ink lines) are explicitly protected.
+ *   4. Specular roll-off: only near-clipped, low-chroma pixels that stand above the
+ *      local paper level (ceiling-light reflections) are compressed with a soft knee
+ *      that preserves hue ratios, then desaturated toward warm paper / re-tinted from
+ *      the surrounding pigment. Saturated yellows, peaches and sky blues are untouched.
+ *   5. Vibrance + gentle S-curve contrast to restore washed-out pigment.
  */
 import type { FilterSettings } from '../db/types';
 
@@ -39,6 +44,9 @@ uniform float u_vibrance;
 uniform float u_contrast;
 uniform float u_exposure;
 uniform float u_lod;
+uniform float u_gutter;   // 0..1 strength
+uniform float u_gutterX;  // spine x in 0..1, <0 = no gutter
+uniform float u_gutterW;  // falloff width as a fraction of page width
 
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
 
@@ -63,7 +71,7 @@ void main() {
   // --- 2. Paper white balance toward warm cream ---
   vec3 paper = toLinear(max(u_paper, vec3(0.05)));
   float pl = luma(paper);
-  vec3 cream = vec3(1.0, 0.962, 0.885);
+  const vec3 cream = vec3(1.0, 0.962, 0.885);
   vec3 gain = (pl / paper) * cream;
   gain /= max(max(gain.r, gain.g), gain.b);
   // Lift paper brightness toward ~0.88 linear without clipping.
@@ -75,36 +83,60 @@ void main() {
   vec3 warm = vec3(1.0 + 0.07 * u_warmth, 1.0 + 0.01 * u_warmth, 1.0 - 0.09 * u_warmth);
   c *= warm; lc *= warm;
 
-  // --- 3. Shadow & gutter lift (local flat-field) ---
+  // Ink protection: pixels far darker than their neighbourhood are line work,
+  // not shadow, so lifts must leave them alone.
   float L  = luma(c);
   float LL = max(luma(lc), 1e-3);
-  float target = 0.72;
-  float darkness = 1.0 - smoothstep(0.18, 0.62, LL);          // only where the area is dim
-  float ffGain = clamp(target / LL, 1.0, 3.0);
-  float tonalProtect = 1.0 - smoothstep(0.55, 0.9, L);        // protect pastel highlights
-  float lift = mix(1.0, ffGain, u_shadow * darkness * 0.85);
-  c = mix(c, c * lift, tonalProtect);
-  // a touch of global toe lift for deep crease blacks
-  c += u_shadow * 0.025 * (1.0 - smoothstep(0.0, 0.12, L));
+  float ink = 1.0 - smoothstep(0.12, 0.38, L / LL);
+  float paperL = clamp(luma(paper * wbGain * warm), 0.4, 0.95);
 
-  // --- 4. Glare / specular compression ---
+  // --- 3. Shadow lift (local flat-field) ---
+  float darkness = 1.0 - smoothstep(0.18, 0.62, LL);          // only where the area is dim
+  float ffGain = clamp(0.72 / LL, 1.0, 3.0);
+  float tonalProtect = 1.0 - smoothstep(0.55, 0.9, L);        // protect pastel highlights
+  float lift = mix(1.0, ffGain, u_shadow * darkness * 0.85 * (1.0 - ink));
+  c = mix(c, c * lift, tonalProtect);
+
+  // --- 4. Spine gutter shadow lift (horizontal falloff, midtones only) ---
+  if (u_gutterX >= 0.0 && u_gutter > 0.0) {
+    float dist = abs(v_uv.x - u_gutterX);
+    float near = 1.0 - smoothstep(0.0, max(u_gutterW, 0.02), dist);
+    near *= near;
+    L = luma(c);
+    LL = max(luma(lc * lift), 1e-3);
+    // Linear-light midtones (~0.2–0.65 in display gamma); deep ink and paper whites excluded.
+    float mid = smoothstep(0.025, 0.12, L) * (1.0 - smoothstep(0.45, 0.8, L));
+    float gGain = clamp(paperL / LL, 1.0, 2.6);
+    float gl = u_gutter * near * mid * (1.0 - ink);
+    c = mix(c, c * gGain, gl);
+  }
+
+  // --- 5. Specular highlight roll-off (luminance-preserving) ---
   L = luma(c);
   float mx = max(max(c.r, c.g), c.b);
   float mn = min(min(c.r, c.g), c.b);
-  float sat = (mx - mn) / max(mx, 1e-3);
-  float hot = smoothstep(0.78, 1.05, L) * (1.0 - smoothstep(0.08, 0.3, sat));
-  float localHot = smoothstep(0.08, 0.35, L - luma(lc));       // brighter than surroundings
-  float g = u_glare * hot * mix(0.45, 1.0, localHot);
-  // soft-knee roll-off
-  vec3 knee = vec3(0.78);
-  vec3 rolled = knee + (c - knee) / (1.0 + max(c - knee, 0.0) * 3.5);
-  rolled = mix(rolled, rolled * (lc / max(luma(lc), 1e-3)) * luma(rolled), 0.35); // re-tint toward pigment
-  c = mix(c, min(c, rolled), g);
+  float sat = (mx - mn) / max(mx, 1e-3);                      // linear-light chroma
+  float neutral = 1.0 - smoothstep(0.08, 0.26, sat);          // saturated pigment → 0
+  float blown = smoothstep(0.78, 0.97, mx);                   // near clipping
+  float aboveLocal = smoothstep(1.03, 1.22, L / max(luma(lc), 1e-3));
+  float abovePaper = smoothstep(paperL * 0.98, paperL * 1.12, L);
+  float spec = neutral * blown * max(aboveLocal, abovePaper * 0.6);
+  if (spec > 0.0 && u_glare > 0.0) {
+    float knee = min(paperL * 0.92, 0.82);
+    float Lr = L <= knee ? L : knee + (L - knee) / (1.0 + (L - knee) * 5.0);
+    vec3 cr = c * (Lr / max(L, 1e-4));                        // same hue ratios, lower luminance
+    vec3 paperTone = cream * (Lr / luma(cream));
+    cr = mix(cr, paperTone, 0.55);                            // desaturate clipped colour fringes
+    vec3 lch = lc / max(luma(lc), 1e-3);
+    float lsat = (max(max(lc.r, lc.g), lc.b) - min(min(lc.r, lc.g), lc.b)) / max(max(max(lc.r, lc.g), lc.b), 1e-3);
+    cr = mix(cr, lch * Lr, 0.45 * smoothstep(0.1, 0.4, lsat)); // restore pigment under a glare wash
+    c = mix(c, cr, clamp(u_glare * spec * 1.15, 0.0, 1.0));
+  }
 
   // --- back to display gamma for perceptual adjustments ---
   vec3 d = toGamma(c);
 
-  // --- 5. Vibrance (protects already-saturated pigment & skin) ---
+  // --- 6. Vibrance (protects already-saturated pigment & skin) ---
   float dl = luma(d);
   float dmx = max(max(d.r, d.g), d.b);
   float dmn = min(min(d.r, d.g), d.b);
@@ -112,7 +144,7 @@ void main() {
   float vib = u_vibrance * (1.0 - smoothstep(0.0, 0.6, dsat)) * 0.9;
   d = mix(vec3(dl), d, 1.0 + vib);
 
-  // --- 6. Gentle contrast (S-curve around mid-grey) ---
+  // --- 7. Gentle contrast (S-curve around mid-grey) ---
   vec3 s = d * d * (3.0 - 2.0 * d);
   d = u_contrast >= 0.0 ? mix(d, s, u_contrast * 0.6) : mix(d, vec3(0.5), -u_contrast * 0.35);
 
@@ -128,6 +160,9 @@ export const DEFAULT_FILTER: FilterSettings = {
   vibrance: 0.25,
   contrast: 0.15,
   exposure: 0,
+  gutterLift: 0.4,
+  gutterX: -1,
+  gutterWidth: 0.16,
   paperColor: [0.93, 0.9, 0.84],
 };
 
@@ -136,7 +171,7 @@ export const PRESETS: { id: string; label: string; settings: Partial<FilterSetti
   { id: 'gouache', label: 'Bright Gouache', settings: { whiteBalance: 0.7, warmth: 0, shadowLift: 0.35, glare: 0.4, vibrance: 0.45, contrast: 0.25, exposure: 0 } },
   { id: 'pastel', label: 'Soft Pastel', settings: { whiteBalance: 0.6, warmth: 0.1, shadowLift: 0.4, glare: 0.3, vibrance: 0.15, contrast: 0.02, exposure: 0.08 } },
   { id: 'glossy', label: 'Glossy Page', settings: { whiteBalance: 0.7, warmth: 0, shadowLift: 0.45, glare: 0.85, vibrance: 0.25, contrast: 0.15, exposure: -0.05 } },
-  { id: 'gutter', label: 'Deep Gutter', settings: { whiteBalance: 0.7, warmth: 0, shadowLift: 0.9, glare: 0.4, vibrance: 0.25, contrast: 0.1, exposure: 0.05 } },
+  { id: 'gutter', label: 'Deep Gutter', settings: { whiteBalance: 0.7, warmth: 0, shadowLift: 0.6, gutterLift: 0.9, glare: 0.4, vibrance: 0.25, contrast: 0.1, exposure: 0.05 } },
   { id: 'natural', label: 'Natural', settings: { whiteBalance: 0.4, warmth: 0, shadowLift: 0.2, glare: 0.2, vibrance: 0.1, contrast: 0.05, exposure: 0 } },
 ];
 
@@ -194,7 +229,7 @@ export class ColorGrader {
     gl.enableVertexAttribArray(loc);
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
 
-    for (const n of ['u_tex', 'u_enabled', 'u_paper', 'u_wb', 'u_warmth', 'u_shadow', 'u_glare', 'u_vibrance', 'u_contrast', 'u_exposure', 'u_lod']) {
+    for (const n of ['u_tex', 'u_enabled', 'u_paper', 'u_wb', 'u_warmth', 'u_shadow', 'u_glare', 'u_vibrance', 'u_contrast', 'u_exposure', 'u_lod', 'u_gutter', 'u_gutterX', 'u_gutterW']) {
       this.u[n] = gl.getUniformLocation(prog, n);
     }
     this.tex = gl.createTexture()!;
@@ -242,6 +277,9 @@ export class ColorGrader {
     gl.uniform1f(this.u.u_vibrance, s.vibrance);
     gl.uniform1f(this.u.u_contrast, s.contrast);
     gl.uniform1f(this.u.u_exposure, s.exposure);
+    gl.uniform1f(this.u.u_gutter, s.gutterLift ?? 0);
+    gl.uniform1f(this.u.u_gutterX, s.gutterX ?? -1);
+    gl.uniform1f(this.u.u_gutterW, s.gutterWidth ?? 0.16);
     // Local illumination window ≈ 1/24 of the long edge.
     gl.uniform1f(this.u.u_lod, Math.max(0, Math.log2(Math.max(this.srcW, this.srcH) / 24)));
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);

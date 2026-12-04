@@ -1,19 +1,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db, getPages } from '../db/db';
-import type { Page, SpreadMode } from '../db/types';
+import { db, getPages, getVoiceOvers, kvGet, kvSet } from '../db/db';
+import type { Page, SpreadMode, VoiceOver } from '../db/types';
 import { navigate } from '../lib/router';
 import { onPersist } from '../lib/lifecycle';
 import { useViewport } from '../lib/useViewport';
 import { clamp } from '../lib/image';
-import { buildViews, fitRow, shouldAutoSpread, viewIndexForPage } from './layout';
+import { buildViews, layoutView, shouldAutoSpread, viewIndexForPage, type Slot } from './layout';
+import { PageTurnLayer, SpineCrease, StaticPage, TURN_MS, type Turn } from './PageTurn';
+import { NarrationPanel } from './NarrationPanel';
+import { playNarration, stopNarration, useNarrationState } from '../audio/voice';
 import { usePageURLs } from './usePageURLs';
 import { Spyglass } from './Spyglass';
 import { TheaterMode, requestFullscreen, exitFullscreen } from './TheaterMode';
 import { AudioPanel } from '../audio/AudioPanel';
 import { useAudioState } from '../audio/engine';
 import { IconButton } from '../components/ui';
-import { IconBack, IconFullscreen, IconMoon, IconNext, IconSingle, IconSpread, IconSpyglass, IconTV } from '../components/Icons';
+import { IconBack, IconFullscreen, IconMic, IconMoon, IconNext, IconPlay, IconSingle, IconSpread, IconSpyglass, IconStop, IconTV } from '../components/Icons';
 
 const HUD_TIMEOUT = 3000;
 const MAX_ZOOM = 5;
@@ -36,6 +39,18 @@ export function Reader({ bookId }: { bookId: string }) {
   const [dragX, setDragX] = useState(0);
   const audio = useAudioState();
   const playing = Object.values(audio.active).some(Boolean);
+  const [turn, setTurn] = useState<Turn | null>(null);
+  const turnT = useRef(0);
+  const [narrateOpen, setNarrateOpen] = useState(false);
+  const [autoPlay, setAutoPlay] = useState(false);
+  const narration = useNarrationState();
+  const voiceList = useLiveQuery(() => getVoiceOvers(bookId), [bookId]);
+  const voices = useMemo(() => new Map<number, VoiceOver>((voiceList ?? []).map((v) => [v.pageIndex, v])), [voiceList]);
+
+  useEffect(() => {
+    void kvGet('narrationAutoplay', false).then(setAutoPlay);
+    return () => stopNarration();
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -108,22 +123,40 @@ export function Reader({ bookId }: { bookId: string }) {
     return () => window.clearTimeout(hudT.current);
   }, [pokeHud]);
   useEffect(() => {
-    if (audioOpen) {
+    if (audioOpen || narrateOpen) {
       window.clearTimeout(hudT.current);
       setHud(true);
-    }
-  }, [audioOpen]);
+    } else pokeHud();
+  }, [audioOpen, narrateOpen, pokeHud]);
 
   // ---- navigation ------------------------------------------------------------
   const canPrev = viewIx > 0;
   const canNext = viewIx < views.length - 1;
-  const go = useCallback(
-    (d: number) => {
-      setViewIx((v) => clamp(v + d, 0, Math.max(0, views.length - 1)));
-      setXf({ s: 1, x: 0, y: 0 });
+  const reduceMotion = useMemo(() => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false, []);
+  const stageW = vp.w;
+  const stageH = vp.h;
+  const pad = Math.min(stageW, stageH) * 0.025;
+  const slotsFor = useCallback(
+    (ix: number): Slot[] => {
+      const vpages = (views[ix] ?? []).map((i) => pages?.[i]).filter(Boolean) as Page[];
+      return layoutView(vpages, spread, ix === 0 && coverSolo, pages?.length ?? 0, stageW, stageH, pad);
     },
-    [views.length],
+    [views, pages, spread, coverSolo, stageW, stageH, pad],
   );
+
+  const go = (d: number) => {
+    const to = clamp(viewIx + d, 0, Math.max(0, views.length - 1));
+    if (to === viewIx) return;
+    setXf({ s: 1, x: 0, y: 0 });
+    // Tactile 3D turn for single steps in the normal reader (not while zoomed/inspecting).
+    if (!reduceMotion && !theater && !spyglass && Math.abs(to - viewIx) === 1 && xf.s === 1) {
+      window.clearTimeout(turnT.current);
+      setTurn({ id: Date.now(), dir: d > 0 ? 1 : -1, from: slotsFor(viewIx), to: slotsFor(to) });
+      turnT.current = window.setTimeout(() => setTurn(null), TURN_MS + 40);
+    } else setTurn(null);
+    setViewIx(to);
+  };
+  useEffect(() => () => window.clearTimeout(turnT.current), []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -136,6 +169,7 @@ export function Reader({ bookId }: { bookId: string }) {
         go(-1);
       } else if (e.key === 'Escape') {
         if (spyglass) setSpyglass(false);
+        else if (narrateOpen) setNarrateOpen(false);
         else if (theater) setTheater(false);
       } else if (e.key === 't') setTheater((t) => !t);
       else if (e.key === 'm') setSpyglass((s) => !s);
@@ -143,7 +177,7 @@ export function Reader({ bookId }: { bookId: string }) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [go, spyglass, theater, pokeHud]);
+  });
 
   // ---- layout ----------------------------------------------------------------
   const viewPages = useMemo(
@@ -154,17 +188,24 @@ export function Reader({ bookId }: { bookId: string }) {
     () => viewPages.map((p, i) => ({ page: p, getEl: () => pageEls.current[i] ?? null })),
     [viewPages],
   );
-  const stageW = vp.w;
-  const stageH = vp.h;
-  // Cover on a spread sits on the right-hand side, like a real book.
-  const loneCover = spread && coverSolo && viewPages.length === 1 && viewIx === 0 && (pages?.length ?? 0) > 1;
-  const boxes = fitRow(
-    loneCover ? [viewPages[0], viewPages[0]] : viewPages,
-    stageW,
-    stageH,
-    Math.min(stageW, stageH) * 0.025,
+  // Cover on a spread sits right of the spine, a lone last page on the left — like a real book.
+  const slots = useMemo(() => slotsFor(viewIx), [slotsFor, viewIx]);
+
+  // ---- narration -------------------------------------------------------------
+  const viewClips = useMemo(
+    () => viewPages.flatMap((p) => (voices.get(p.pageIndex) ? [{ pageIndex: p.pageIndex, blob: voices.get(p.pageIndex)!.audioBlob }] : [])),
+    [viewPages, voices],
   );
-  const pageBoxes = loneCover ? [boxes[1]] : boxes;
+  const toggleNarration = () => (narration.playing ? stopNarration() : void playNarration(viewClips));
+  // Stop on page change; optionally auto-play the new page's narration after the turn lands.
+  const clipKey = viewClips.map((c) => c.pageIndex).join(',');
+  useEffect(() => {
+    stopNarration();
+    if (!autoPlay || narrateOpen || !viewClips.length) return;
+    const t = window.setTimeout(() => void playNarration(viewClips), TURN_MS + 120);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [viewIx, clipKey, autoPlay]);
 
   // ---- gestures: swipe, tap-edges, double-tap zoom, pinch & pan --------------
   const ptrs = useRef(new Map<number, { x: number; y: number }>());
@@ -350,37 +391,24 @@ export function Reader({ bookId }: { bookId: string }) {
             transition: g.current.mode === 'none' ? 'transform 220ms ease-out' : 'none',
           }}
         >
-          {viewPages.map((p, i) => {
-            const b = pageBoxes[i];
-            const url = urlFor(p);
-            if (!b) return null;
-            return (
-              <div key={p.id} className="page-enter absolute bg-walnut-2 shadow-[0_10px_40px_rgba(0,0,0,0.6)]" style={{ left: b.x, top: b.y, width: b.w, height: b.h }}>
-                {url && (
-                  <img
-                    ref={(el) => {
-                      pageEls.current[i] = el;
-                    }}
-                    src={url}
-                    alt={`Page ${p.pageIndex + 1}`}
-                    draggable={false}
-                    decoding="async"
-                    className="h-full w-full"
-                  />
-                )}
-                {spread && viewPages.length === 2 && (
-                  <div
-                    className="pointer-events-none absolute inset-y-0 w-8"
-                    style={
-                      i === 0
-                        ? { right: 0, background: 'linear-gradient(90deg, transparent, rgba(0,0,0,0.22))' }
-                        : { left: 0, background: 'linear-gradient(270deg, transparent, rgba(0,0,0,0.22))' }
-                    }
-                  />
-                )}
-              </div>
-            );
-          })}
+          {turn ? (
+            <PageTurnLayer key={turn.id} turn={turn} urlFor={urlFor} />
+          ) : (
+            <>
+              {slots.map((slot, i) => (
+                <StaticPage
+                  key={slot.page.id}
+                  slot={slot}
+                  urlFor={urlFor}
+                  showGutter={spread}
+                  imgRef={(el) => {
+                    pageEls.current[i] = el;
+                  }}
+                />
+              ))}
+              {spread && <SpineCrease slots={slots} />}
+            </>
+          )}
         </div>
         {!pages && <p className="absolute inset-0 grid place-items-center text-parchment-dim">Opening book…</p>}
 
@@ -411,7 +439,10 @@ export function Reader({ bookId }: { bookId: string }) {
           <IconButton label="Bedtime sounds" active={playing} onClick={() => setAudioOpen(true)}>
             <IconMoon />
           </IconButton>
-          <IconButton label="Theater / TV view" onClick={() => { setSpyglass(false); setTheater(true); }}>
+          <IconButton label="Record narration" active={narrateOpen} onClick={() => { setSpyglass(false); setNarrateOpen(!narrateOpen); }}>
+            <IconMic />
+          </IconButton>
+          <IconButton label="Theater / TV view" onClick={() => { setSpyglass(false); setNarrateOpen(false); setTheater(true); }}>
             <IconTV />
           </IconButton>
           <IconButton
@@ -440,7 +471,7 @@ export function Reader({ bookId }: { bookId: string }) {
             min={0}
             max={Math.max(0, views.length - 1)}
             value={viewIx}
-            onChange={(e) => { setViewIx(parseInt(e.target.value, 10)); setXf({ s: 1, x: 0, y: 0 }); pokeHud(); }}
+            onChange={(e) => { setTurn(null); setViewIx(parseInt(e.target.value, 10)); setXf({ s: 1, x: 0, y: 0 }); pokeHud(); }}
             className="flex-1"
           />
           <span className="min-w-16 text-center text-sm tabular-nums text-parchment-dim">
@@ -452,6 +483,34 @@ export function Reader({ bookId }: { bookId: string }) {
         </div>
       </div>
 
+      {/* Warm "Play Narration" pill when this page has a parent's recording */}
+      {!theater && !narrateOpen && viewClips.length > 0 && (hud || narration.playing) && (
+        <div className="pointer-events-none fixed inset-x-0 z-30 flex justify-center" style={{ bottom: 'calc(max(env(safe-area-inset-bottom), 0.5rem) + 68px)' }}>
+          <button
+            type="button"
+            onClick={() => { toggleNarration(); pokeHud(); }}
+            className="tap pointer-events-auto inline-flex items-center gap-2 rounded-full bg-amber px-5 text-sm font-semibold text-espresso shadow-[0_8px_24px_rgba(232,155,60,0.35)]"
+          >
+            {narration.playing ? <IconStop size={16} /> : <IconPlay size={16} />}
+            {narration.playing ? 'Stop Narration' : 'Play Narration'}
+          </button>
+        </div>
+      )}
+
+      {narrateOpen && pages && !theater && (
+        <NarrationPanel
+          bookId={bookId}
+          pages={viewPages}
+          voices={voices}
+          autoPlay={autoPlay}
+          onAutoPlay={(v) => {
+            setAutoPlay(v);
+            void kvSet('narrationAutoplay', v);
+          }}
+          onClose={() => setNarrateOpen(false)}
+        />
+      )}
+
       {theater && pages && (
         <TheaterMode
           pages={viewPages}
@@ -461,6 +520,9 @@ export function Reader({ bookId }: { bookId: string }) {
           onPrev={() => go(-1)}
           onNext={() => go(1)}
           onExit={() => setTheater(false)}
+          onOpenAudio={() => setAudioOpen(true)}
+          audioActive={playing}
+          narration={{ available: viewClips.length > 0, playing: narration.playing, toggle: toggleNarration }}
         />
       )}
 

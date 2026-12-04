@@ -10,7 +10,7 @@ import { CornerCropper } from './CornerCropper';
 import { ColorStudio } from './ColorStudio';
 import { splitSpread, warpPhoto } from './warp';
 import { DEFAULT_FILTER, bakeGraded } from '../webgl/grader';
-import { estimatePaperColor } from '../webgl/analyze';
+import { estimateGutterX, estimatePaperColor } from '../webgl/analyze';
 import { Button, IconButton, ProgressBar, Segmented } from '../components/ui';
 import { IconBack, IconCamera, IconCheck, IconTrash } from '../components/Icons';
 
@@ -58,7 +58,7 @@ export function Scanner() {
           id: uid(),
           sourceBlob: c.blob,
           corners: c.corners,
-          filter: lastFilter ? { ...lastFilter, paperColor: undefined } : { ...DEFAULT_FILTER, paperColor: undefined },
+          filter: { ...(lastFilter ?? DEFAULT_FILTER), paperColor: undefined, gutterX: undefined },
         })),
       ],
     }));
@@ -73,7 +73,13 @@ export function Scanner() {
     update((d) => ({ ...d, pages: d.pages.map((p) => (p.id === id ? { ...p, ...patch } : p)) }));
 
   const applyAll = (f: FilterSettings) =>
-    update((d) => ({ ...d, pages: d.pages.map((p) => ({ ...p, filter: { ...f, paperColor: p.id === current?.id ? f.paperColor : p.filter.paperColor } })) }));
+    update((d) => ({ ...d, pages: d.pages.map((p) =>
+        p.id === current?.id
+          ? { ...p, filter: f }
+          : // Paper colour and spine side are per-photo (pages alternate left/right), so keep them.
+            { ...p, filter: { ...f, paperColor: p.filter.paperColor, gutterX: p.filter.gutterX } },
+      ),
+    }));
 
   const removePage = (id: string) => {
     update((d) => ({ ...d, pages: d.pages.filter((p) => p.id !== id) }));
@@ -92,7 +98,12 @@ export function Scanner() {
         const p = pages[i];
         setProgress({ v: i / pages.length, label: `Flattening page ${i + 1} of ${pages.length}` });
         const warped = await warpPhoto(p.sourceBlob, p.corners, spread ? 6144 : 4096);
-        const filter = { ...p.filter, paperColor: p.filter.paperColor ?? estimatePaperColor(warped, warped.width, warped.height) };
+        const filter = {
+          ...p.filter,
+          paperColor: p.filter.paperColor ?? estimatePaperColor(warped, warped.width, warped.height),
+          gutterX: p.filter.gutterX ?? (spread ? 0.5 : estimateGutterX(warped, warped.width, warped.height)),
+          gutterLift: p.filter.gutterLift ?? 0.4,
+        };
         setProgress({ v: (i + 0.5) / pages.length, label: `Colour grading page ${i + 1}` });
         const graded = await bakeGraded(warped, filter);
         if (graded !== warped) releaseCanvas(warped);
@@ -202,6 +213,7 @@ export function Scanner() {
                   onChange={(f) => patchPage(current.id, { filter: f })}
                   onApplyAll={applyAll}
                   pageCount={pages.length}
+                  spread={spread}
                 />
               )}
             </div>
