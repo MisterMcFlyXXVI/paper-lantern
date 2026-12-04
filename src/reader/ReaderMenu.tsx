@@ -1,5 +1,5 @@
 import { Button, Sheet } from '../components/ui';
-import { IconGrid, IconPause, IconPen, IconPlay, IconShare, IconSunset } from '../components/Icons';
+import { IconFilm, IconGrid, IconPause, IconPen, IconPlay, IconShare, IconSunset } from '../components/Icons';
 import type { WindMinutes } from './windDown';
 
 type ReadAlong = 'off' | 'playing' | 'paused';
@@ -45,6 +45,7 @@ export function ReaderMenu({
   onEditPages,
   onBookplate,
   onShare,
+  onVideo,
 }: {
   open: boolean;
   onClose: () => void;
@@ -57,6 +58,7 @@ export function ReaderMenu({
   onEditPages: () => void;
   onBookplate: () => void;
   onShare: () => void;
+  onVideo: () => void;
 }) {
   return (
     <Sheet open={open} onClose={onClose} title="Reading options">
@@ -111,6 +113,9 @@ export function ReaderMenu({
           </Button>
           <Button icon={<IconShare size={18} />} onClick={onShare} className="justify-start">
             Share keepsake bundle
+          </Button>
+          <Button icon={<IconFilm size={18} />} onClick={onVideo} className="justify-start">
+            Export video
           </Button>
         </section>
       </div>

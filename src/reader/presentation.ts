@@ -62,11 +62,11 @@ async function toDataURL(p: Page): Promise<string> {
   return url;
 }
 
-export async function sendSpread(pages: Page[], kenBurns: boolean) {
+export async function sendSpread(pages: Page[]) {
   if (!conn) return;
   const send = async () => {
     const images = await Promise.all(pages.map(toDataURL));
-    conn?.send(JSON.stringify({ type: 'spread', images, kenBurns }));
+    conn?.send(JSON.stringify({ type: 'spread', images }));
   };
   if (conn.state === 'connected') await send();
   else conn.addEventListener('connect', () => void send());

@@ -12,6 +12,7 @@ import { ReaderMenu } from './ReaderMenu';
 import { WindDownOverlay, useWindDown } from './windDown';
 import { BookplateEditor } from '../components/BookplateEditor';
 import { KeepsakeSheet } from '../components/KeepsakeSheet';
+import { VideoExportModal } from '../components/VideoExportModal';
 import { PageTurnLayer, SpineCrease, StaticPage, TURN_MS, type Turn } from './PageTurn';
 import { NarrationPanel } from './NarrationPanel';
 import { playNarration, stopNarration, useNarrationState } from '../audio/voice';
@@ -25,6 +26,8 @@ import { IconBack, IconFullscreen, IconMic, IconMoon, IconMore, IconNext, IconPa
 
 const HUD_TIMEOUT = 3000;
 const MAX_ZOOM = 5;
+/** Zoomed in past this, one-finger drags pan the page and never turn it. */
+const TURN_LOCK_ZOOM = 1.05;
 
 interface Xf { s: number; x: number; y: number }
 
@@ -41,7 +44,6 @@ export function Reader({ bookId }: { bookId: string }) {
   const [theater, setTheater] = useState(false);
   const [audioOpen, setAudioOpen] = useState(false);
   const [xf, setXf] = useState<Xf>({ s: 1, x: 0, y: 0 });
-  const [dragX, setDragX] = useState(0);
   const audio = useAudioState();
   const playing = Object.values(audio.active).some(Boolean);
   const [turn, setTurn] = useState<Turn | null>(null);
@@ -55,6 +57,7 @@ export function Reader({ bookId }: { bookId: string }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [plateOpen, setPlateOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [videoOpen, setVideoOpen] = useState(false);
   const wind = useWindDown();
   // Read-Along: hands-free page turning (voice, then 1.2s, then the next page).
   type ReadAlong = 'off' | 'playing' | 'paused';
@@ -158,15 +161,22 @@ export function Reader({ bookId }: { bookId: string }) {
   const stageW = vp.w;
   const stageH = vp.h;
   const pad = Math.min(stageW, stageH) * 0.025;
-  const slotsFor = useCallback(
-    (ix: number): Slot[] => {
-      const vpages = (views[ix] ?? []).map((i) => pages?.[i]).filter(Boolean) as Page[];
+  /** Where a view's pages sit in a w×h frame (shared with TV view so turns match). */
+  const layoutPages = useCallback(
+    (vpages: Page[], w: number, h: number, framePad: number): Slot[] => {
       // The cover is the first real page (a bookplate may come before it).
       const coverIx = pages?.findIndex((p) => p.kind !== 'bookplate') ?? 0;
       const isCover = coverSolo && vpages.length === 1 && vpages[0].pageIndex === coverIx;
-      return layoutView(vpages, spread, isCover, pages?.length ?? 0, stageW, stageH, pad);
+      return layoutView(vpages, spread, isCover, pages?.length ?? 0, w, h, framePad);
     },
-    [views, pages, spread, coverSolo, stageW, stageH, pad],
+    [pages, spread, coverSolo],
+  );
+  const slotsFor = useCallback(
+    (ix: number): Slot[] => {
+      const vpages = (views[ix] ?? []).map((i) => pages?.[i]).filter(Boolean) as Page[];
+      return layoutPages(vpages, stageW, stageH, pad);
+    },
+    [views, pages, layoutPages, stageW, stageH, pad],
   );
 
   const go = (d: number) => {
@@ -174,7 +184,7 @@ export function Reader({ bookId }: { bookId: string }) {
     if (to === viewIx) return;
     setXf({ s: 1, x: 0, y: 0 });
     // Tactile 3D turn for single steps in the normal reader (not while zoomed/inspecting).
-    if (!reduceMotion && !theater && !spyglass && Math.abs(to - viewIx) === 1 && xf.s === 1) {
+    if (!reduceMotion && !theater && !spyglass && Math.abs(to - viewIx) === 1 && xf.s <= TURN_LOCK_ZOOM) {
       window.clearTimeout(turnT.current);
       setTurn({ id: Date.now(), dir: d > 0 ? 1 : -1, from: slotsFor(viewIx), to: slotsFor(to) });
       turnT.current = window.setTimeout(() => setTurn(null), TURN_MS + 40);
@@ -341,7 +351,7 @@ export function Reader({ bookId }: { bookId: string }) {
     ptrs.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const st = g.current;
     if (ptrs.current.size === 1) {
-      Object.assign(st, { mode: xf.s > 1 ? 'pan' : 'swipe', sx: e.clientX, sy: e.clientY, t: performance.now(), moved: false, startXf: xf });
+      Object.assign(st, { mode: xf.s > TURN_LOCK_ZOOM ? 'pan' : 'swipe', sx: e.clientX, sy: e.clientY, t: performance.now(), moved: false, startXf: xf });
     } else if (ptrs.current.size === 2) {
       const [a, b] = [...ptrs.current.values()];
       Object.assign(st, {
@@ -351,7 +361,6 @@ export function Reader({ bookId }: { bookId: string }) {
         startDist: Math.hypot(a.x - b.x, a.y - b.y) || 1,
         startMid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
       });
-      setDragX(0);
     }
   };
 
@@ -362,9 +371,8 @@ export function Reader({ bookId }: { bookId: string }) {
     const dx = e.clientX - st.sx;
     const dy = e.clientY - st.sy;
     if (Math.hypot(dx, dy) > 8) st.moved = true;
-    if (st.mode === 'swipe') {
-      if (Math.abs(dx) > Math.abs(dy)) setDragX(dx);
-    } else if (st.mode === 'pan') {
+    // Pages stay perfectly still under a swipe; the turn happens on release.
+    if (st.mode === 'pan') {
       setXf(clampXf({ ...st.startXf, x: st.startXf.x + dx, y: st.startXf.y + dy }));
     } else if (st.mode === 'pinch' && ptrs.current.size >= 2) {
       const [a, b] = [...ptrs.current.values()];
@@ -401,7 +409,6 @@ export function Reader({ bookId }: { bookId: string }) {
     const dx = e.clientX - st.sx;
     const dt = performance.now() - st.t;
     if (st.mode === 'swipe') {
-      setDragX(0);
       const fast = Math.abs(dx) / Math.max(dt, 1) > 0.5;
       if (st.moved && (Math.abs(dx) > Math.min(90, stageW * 0.18) || (fast && Math.abs(dx) > 30))) {
         go(dx < 0 ? 1 : -1);
@@ -426,11 +433,11 @@ export function Reader({ bookId }: { bookId: string }) {
     }
     lastTap.current = { t: now, x, y };
     const edge = stageW * 0.22;
-    if (xf.s === 1 && x < edge) {
+    if (xf.s <= TURN_LOCK_ZOOM && x < edge) {
       go(-1);
       return;
     }
-    if (xf.s === 1 && x > stageW - edge) {
+    if (xf.s <= TURN_LOCK_ZOOM && x > stageW - edge) {
       go(1);
       return;
     }
@@ -517,7 +524,7 @@ export function Reader({ bookId }: { bookId: string }) {
         <div
           className="absolute left-0 top-0 h-full w-full origin-top-left"
           style={{
-            transform: `translate3d(${xf.x + dragX}px, ${xf.y}px, 0) scale(${xf.s})`,
+            transform: `translate3d(${xf.x}px, ${xf.y}px, 0) scale(${xf.s})`,
             transition: g.current.mode === 'none' ? 'transform 220ms ease-out' : 'none',
           }}
         >
@@ -689,6 +696,7 @@ export function Reader({ bookId }: { bookId: string }) {
           twoPages={landscape && (pages?.length ?? 0) > 1 ? { on: spread, set: setTwoPages } : null}
           readAlong={{ state: readAlong, toggle: toggleReadAlong }}
           onSpyglass={setTheaterSpy}
+          layout={layoutPages}
         />
       )}
 
@@ -725,6 +733,11 @@ export function Reader({ bookId }: { bookId: string }) {
           setMenuOpen(false);
           setShareOpen(true);
         }}
+        onVideo={() => {
+          setMenuOpen(false);
+          pauseReadAlong();
+          setVideoOpen(true);
+        }}
       />
       {book && (
         <BookplateEditor
@@ -738,6 +751,7 @@ export function Reader({ bookId }: { bookId: string }) {
         />
       )}
       <KeepsakeSheet book={book ?? null} open={shareOpen} onClose={() => setShareOpen(false)} />
+      <VideoExportModal book={book ?? null} open={videoOpen} onClose={() => setVideoOpen(false)} />
       <WindDownOverlay />
 
       {hint && (

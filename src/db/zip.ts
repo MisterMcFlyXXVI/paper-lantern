@@ -97,8 +97,8 @@ export async function exportBookZip(bookId: string, onProgress?: (v: number) => 
  * back to a normal download where sharing files isn't supported.
  * Must be called straight from a tap — browsers only allow sharing then.
  */
-export async function shareOrDownload(blob: Blob, filename: string, title: string): Promise<'shared' | 'downloaded' | 'cancelled'> {
-  const file = new File([blob], filename, { type: 'application/zip' });
+export async function shareOrDownload(blob: Blob, filename: string, title: string, type = 'application/zip'): Promise<'shared' | 'downloaded' | 'cancelled'> {
+  const file = new File([blob], filename, { type });
   if (navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file], title });

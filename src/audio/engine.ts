@@ -176,11 +176,14 @@ function fadeOutAndStop(ac: AudioContext, bus: GainNode, nodes: AudioScheduledSo
   }, 1400);
 }
 
+/** Where new sound buses connect: the live master, or an export mix while rendering a video. */
+let busTarget: AudioNode | null = null;
+
 function makeBus(ac: AudioContext, level: number) {
   const bus = ac.createGain();
   bus.gain.value = 0;
   bus.gain.linearRampToValueAtTime(level, ac.currentTime + 2.5);
-  bus.connect(master!);
+  bus.connect(busTarget ?? master!);
   return bus;
 }
 
@@ -537,4 +540,17 @@ export function setDucked(on: boolean) {
   duckGain.gain.cancelScheduledValues(t);
   duckGain.gain.setValueAtTime(duckGain.gain.value, t);
   duckGain.gain.linearRampToValueAtTime(on ? DUCK_LEVEL : 1, t + (on ? 0.4 : 1.2));
+}
+
+/**
+ * Start one of the procedural soundscapes on another AudioContext (the video
+ * exporter's), playing into `out`. Returns a stop function.
+ */
+export function startSoundInto(ac: AudioContext, out: AudioNode, id: SoundId): () => void {
+  busTarget = out;
+  try {
+    return starters[id](ac);
+  } finally {
+    busTarget = null;
+  }
 }

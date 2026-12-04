@@ -7,11 +7,12 @@ import { useObjectURL } from '../lib/useObjectURL';
 import { useViewport } from '../lib/useViewport';
 import { importBookZip } from '../db/zip';
 import { KeepsakeSheet } from './KeepsakeSheet';
+import { VideoExportModal } from './VideoExportModal';
 import { ImportPdfDialog } from './ImportPdfDialog';
 import { AudioPanel } from '../audio/AudioPanel';
 import { useAudioState } from '../audio/engine';
 import { Button, IconButton, ProgressBar, Sheet, Toggle } from './ui';
-import { IconCamera, IconGrid, IconHeart, IconMic, IconMoon, IconMore, IconPdf, IconPen, IconPlay, IconSettings, IconShare, IconTrash } from './Icons';
+import { IconCamera, IconFilm, IconGrid, IconHeart, IconMic, IconMoon, IconMore, IconPdf, IconPen, IconPlay, IconSettings, IconShare, IconTrash } from './Icons';
 
 type Filter = 'all' | 'favorites' | 'bedtime' | 'voice';
 const FILTERS: { id: Filter; label: string }[] = [
@@ -83,6 +84,7 @@ export function Bookshelf() {
   const menu = allBooks?.find((b) => b.id === menuId) ?? null;
   const setMenu = (b: Book | null) => setMenuId(b?.id ?? null);
   const [share, setShare] = useState<Book | null>(null);
+  const [video, setVideo] = useState<Book | null>(null);
   const [audioOpen, setAudioOpen] = useState(false);
   const [importing, setImporting] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -268,6 +270,15 @@ export function Bookshelf() {
               Share keepsake bundle (.zip)
             </Button>
             <Button
+              icon={<IconFilm />}
+              onClick={() => {
+                setVideo(menu);
+                setMenu(null);
+              }}
+            >
+              Export video
+            </Button>
+            <Button
               variant="danger"
               icon={<IconTrash />}
               onClick={async () => {
@@ -284,6 +295,7 @@ export function Bookshelf() {
       </Sheet>
 
       <KeepsakeSheet book={share} open={!!share} onClose={() => setShare(null)} />
+      <VideoExportModal book={video} open={!!video} onClose={() => setVideo(null)} />
 
       {toast && (
         <div className="pointer-events-none fixed inset-x-0 bottom-6 z-50 flex justify-center px-4 pb-safe" role="status">

@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Page } from '../db/types';
-import { kvGet, kvSet } from '../db/db';
-import { fitRow } from './layout';
+import { fitRow, type Slot } from './layout';
+import { PageTurnLayer, SpineCrease, StaticPage, TURN_MS, type Turn } from './PageTurn';
 import { useViewport } from '../lib/useViewport';
 import { Spyglass } from './Spyglass';
 import { CastHelp } from './CastHelp';
@@ -34,11 +34,11 @@ export function exitFullscreen() {
 type OrientationLock = ScreenOrientation & { lock?: (o: string) => Promise<void>; unlock?: () => void };
 
 const HIDE_MS = 2000;
-type Drift = 'slow' | 'off';
 
 /**
  * Chrome-free TV view: the spread is fitted to a 16:9 stage (letterboxed on other
- * screens) with an optional slow Ken Burns drift. Controls and the cursor vanish
+ * screens) and held perfectly still; pages change with the same 3D page turn as
+ * the reader (swipe, arrows or Read-Along). Controls and the cursor vanish
  * after 2s; a minimal corner pill keeps the Spyglass, bedtime sounds, narration and
  * cast help one tap away. Works with AirPlay mirroring / tab casting as-is, plus the
  * Presentation API where supported.
@@ -57,6 +57,7 @@ export function TheaterMode({
   twoPages,
   readAlong,
   onSpyglass,
+  layout,
 }: {
   pages: Page[];
   urlFor: (p: Page) => string | null;
@@ -71,10 +72,11 @@ export function TheaterMode({
   twoPages: { on: boolean; set: (two: boolean) => void } | null;
   readAlong?: { state: 'off' | 'playing' | 'paused'; toggle: () => void };
   onSpyglass?: (open: boolean) => void;
+  /** Places a view's pages in a w×h frame exactly like the reader does (cover on the right in spreads, etc.). */
+  layout?: (pages: Page[], w: number, h: number, pad: number) => Slot[];
 }) {
   const vp = useViewport();
   const [controls, setControls] = useState(true);
-  const [drift, setDrift] = useState<Drift>('slow');
   const [spy, setSpy] = useState(false);
   useEffect(() => {
     onSpyglass?.(spy);
@@ -95,7 +97,6 @@ export function TheaterMode({
   };
 
   useEffect(() => {
-    void kvGet<Drift>('theaterDrift', 'slow').then(setDrift);
     // Fullscreen first (required before orientation lock on Android), then ask for landscape.
     void requestFullscreen().then(() => {
       const o = screen.orientation as OrientationLock | undefined;
@@ -129,20 +130,41 @@ export function TheaterMode({
   }, [keepOpen]);
 
   useEffect(() => {
-    if (casting) void sendSpread(pages, drift === 'slow');
-  }, [pages, drift, casting]);
+    if (casting) void sendSpread(pages);
+  }, [pages, casting]);
 
-  const setDriftSaved = (d: Drift) => {
-    setDrift(d);
-    void kvSet('theaterDrift', d);
-  };
 
   // 16:9 frame fitted into the viewport.
   const fw = Math.min(vp.w, (vp.h * 16) / 9);
   const fh = (fw * 9) / 16;
-  const boxes = fitRow(pages, fw, fh, fh * 0.03);
-  const spineX = pages.length === 2 && boxes[0] ? boxes[0].x + boxes[0].w : null;
-  const targets = useMemo(() => pages.map((p, i) => ({ page: p, getEl: () => imgEls.current[i] ?? null })), [pages]);
+  const pad = fh * 0.03;
+  const slotsOf = (ps: Page[]): Slot[] =>
+    layout
+      ? layout(ps, fw, fh, pad)
+      : fitRow(ps, fw, fh, pad).map((box, i) => ({ page: ps[i], box, side: ps.length === 2 ? (i ? 'right' : 'left') : 'center' }));
+  const slots = slotsOf(pages);
+  const twoUp = slots.some((sl) => sl.side !== 'center');
+  const targets = useMemo(() => slots.map((sl, i) => ({ page: sl.page, getEl: () => imgEls.current[i] ?? null })),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [pages, fw, fh]);
+
+  // Page changes (swipe, arrows, Read-Along) play the physical page turn.
+  const [turn, setTurn] = useState<Turn | null>(null);
+  const shown = useRef<{ sig: string; pages: Page[] } | null>(null);
+  const turnT = useRef(0);
+  const sig = pages.map((p) => p.id).join();
+  useLayoutEffect(() => {
+    const prev = shown.current;
+    shown.current = { sig, pages };
+    if (!prev || prev.sig === sig || !prev.pages.length || !pages.length) return;
+    if (spy || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return setTurn(null);
+    const dir = pages[0].pageIndex > prev.pages[0].pageIndex ? 1 : -1;
+    window.clearTimeout(turnT.current);
+    setTurn({ id: Date.now(), dir, from: slotsOf(prev.pages), to: slotsOf(pages) });
+    turnT.current = window.setTimeout(() => setTurn(null), TURN_MS + 40);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sig]);
+  useEffect(() => () => window.clearTimeout(turnT.current), []);
 
   const stop = (e: React.PointerEvent) => e.stopPropagation();
 
@@ -166,39 +188,24 @@ export function TheaterMode({
       }}
     >
       <div className="relative overflow-hidden bg-[#0b0a09]" style={{ width: fw, height: fh }}>
-        {/* Ken Burns is paused while the spyglass is out so the lens stays on its spot. */}
-        <div key={pages.map((p) => p.id).join()} className={`absolute inset-0 ${drift === 'slow' && !spy ? 'ken-burns' : ''}`}>
-          {pages.map((p, i) => {
-            const b = boxes[i];
-            const url = urlFor(p);
-            return url && b ? (
-              <img
-                key={p.id}
-                ref={(el) => {
+        {turn ? (
+          <PageTurnLayer key={turn.id} turn={turn} urlFor={urlFor} />
+        ) : (
+          <div className="absolute inset-0">
+            {slots.map((slot, i) => (
+              <StaticPage
+                key={slot.page.id}
+                slot={slot}
+                urlFor={urlFor}
+                showGutter={twoUp}
+                imgRef={(el) => {
                   imgEls.current[i] = el;
                 }}
-                src={url}
-                alt=""
-                draggable={false}
-                className="absolute animate-[fadein_600ms_ease]"
-                style={{ left: b.x, top: b.y, width: b.w, height: b.h }}
               />
-            ) : null;
-          })}
-          {spineX !== null && boxes[0] && (
-            <div
-              className="pointer-events-none absolute"
-              style={{
-                left: spineX - boxes[0].w * 0.12,
-                top: boxes[0].y,
-                width: boxes[0].w * 0.24,
-                height: boxes[0].h,
-                background:
-                  'linear-gradient(90deg, rgba(0,0,0,0) 0%, rgba(10,6,3,0.16) 40%, rgba(0,0,0,0.42) 50%, rgba(10,6,3,0.16) 60%, rgba(0,0,0,0) 100%)',
-              }}
-            />
-          )}
-        </div>
+            ))}
+            {twoUp && <SpineCrease slots={slots} />}
+          </div>
+        )}
       </div>
 
       {spy && <Spyglass targets={targets} onClose={() => setSpy(false)} redrawKey={`${pages.map((p) => p.id).join()}|${vp.w}x${vp.h}`} />}
@@ -234,14 +241,6 @@ export function TheaterMode({
               {narration.playing ? <IconStop size={18} /> : <IconPlay size={18} />}
             </PillBtn>
           )}
-          <button
-            type="button"
-            onClick={() => setDriftSaved(drift === 'slow' ? 'off' : 'slow')}
-            className={`tap rounded-full px-3 text-xs font-semibold ${drift === 'slow' ? 'text-amber' : 'text-parchment-dim'}`}
-            aria-label={`Ken Burns drift: ${drift === 'slow' ? 'Slow' : 'Off'}`}
-          >
-            Drift: {drift === 'slow' ? 'Slow' : 'Off'}
-          </button>
           <PillBtn label="Cast or mirror help" active={casting} onClick={() => setHelp(true)}>
             <IconCast size={20} />
           </PillBtn>

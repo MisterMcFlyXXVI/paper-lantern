@@ -55,3 +55,4 @@ export const IconShare = (p: P) => (<svg {...base(p)}><path d="M12 15V4M8 8l4-4 
 export const IconPen = (p: P) => (<svg {...base(p)}><path d="M4 20l1.2-4.4L15.6 5.2a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L8.4 18.8z" /><path d="M13.5 7.3l3.2 3.2" /></svg>);
 export const IconPause = (p: P) => (<svg {...base(p)}><path d="M8 5v14M16 5v14" /></svg>);
 export const IconSunset = (p: P) => (<svg {...base(p)}><path d="M4 18h16M7 14.5a5 5 0 0 1 10 0M12 4v3M4.9 8.4l1.8 1.4M19.1 8.4l-1.8 1.4" /></svg>);
+export const IconFilm = (p: P) => (<svg {...base(p)}><rect x="3" y="5" width="18" height="14" rx="2.5" /><path d="M7 5v14M17 5v14M3 9.5h4M3 14.5h4M17 9.5h4M17 14.5h4" /></svg>);

@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react';
 /** Second-screen receiver page (opened by the Presentation API at /?receiver=1). */
 export function Receiver() {
   const [images, setImages] = useState<string[]>([]);
-  const [kenBurns, setKenBurns] = useState(false);
 
   useEffect(() => {
     type Conn = { addEventListener(t: 'message', cb: (e: MessageEvent<string>) => void): void };
@@ -13,10 +12,7 @@ export function Receiver() {
       c.addEventListener('message', (e) => {
         try {
           const msg = JSON.parse(e.data);
-          if (msg.type === 'spread') {
-            setImages(msg.images);
-            setKenBurns(!!msg.kenBurns);
-          }
+          if (msg.type === 'spread') setImages(msg.images);
         } catch {
           /* ignore */
         }
@@ -31,7 +27,7 @@ export function Receiver() {
     <div className="fixed inset-0 grid place-items-center bg-black">
       {images.length ? (
         <div className="relative flex aspect-video max-h-full w-full max-w-[calc(100dvh*16/9)] items-center justify-center overflow-hidden">
-          <div className={`flex h-full w-full items-center justify-center ${kenBurns ? 'ken-burns' : ''}`}>
+          <div className="flex h-full w-full items-center justify-center">
             {images.map((src, i) => (
               <img key={i} src={src} alt="" className="max-h-full object-contain" style={{ maxWidth: `${100 / images.length}%` }} />
             ))}

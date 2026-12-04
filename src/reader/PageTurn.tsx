@@ -3,7 +3,7 @@
  * around the spine with the outgoing page on its front face and the incoming
  * facing page on its back, while the pages underneath are already swapped — just
  * like a real picture book. Single-page mode peels the page away around its
- * left edge. Pure CSS transforms (GPU-composited), with shading overlays that
+ * spine edge (left going forward, right going back). Pure CSS transforms (GPU-composited), with shading overlays that
  * darken as the sheet lifts and a soft shadow cast on the page beneath.
  */
 import type { Page } from '../db/types';
@@ -16,7 +16,8 @@ export interface Turn {
   to: Slot[];
 }
 
-export const TURN_MS = 680;
+/** Matches --turn-ms in index.css. */
+export const TURN_MS = 650;
 
 type UrlFor = (p: Page) => string | null;
 
@@ -78,16 +79,52 @@ export function SpineCrease({ slots }: { slots: Slot[] }) {
   );
 }
 
+/** Warm highlight along the bending spine edge of a turning sheet. */
+function Sheen({ hinge }: { hinge: 'left' | 'right' }) {
+  return (
+    <div
+      className="leaf-sheen"
+      style={{
+        background: `linear-gradient(${hinge === 'left' ? '90deg' : '270deg'}, rgba(255,236,204,0.0) 0%, rgba(255,236,204,0.55) 3%, rgba(255,226,186,0.18) 11%, rgba(255,226,186,0) 26%, rgba(255,240,220,0.10) 58%, rgba(255,240,220,0) 74%)`,
+      }}
+    />
+  );
+}
+
+/**
+ * Shadow the lifting sheet casts on a page beneath it. `anchor` is the hinge
+ * side; `phase` says whether the sheet is leaving this page (shrinks toward the
+ * hinge as the sheet lifts) or landing on it (grows out from the hinge).
+ */
+function CastShadow({ box, anchor, phase }: { box: { x: number; y: number; w: number; h: number }; anchor: 'left' | 'right'; phase: 'leave' | 'land' }) {
+  return (
+    <div className="pointer-events-none absolute overflow-hidden" style={{ left: box.x, top: box.y, width: box.w, height: box.h }}>
+      <div
+        className="turn-cast"
+        style={{
+          transformOrigin: `${anchor} center`,
+          background: `linear-gradient(${anchor === 'left' ? '90deg' : '270deg'}, rgba(12,8,4,0.62) 0%, rgba(12,8,4,0.34) 22%, rgba(12,8,4,0.12) 55%, rgba(12,8,4,0) 100%)`,
+          animationName: phase === 'leave' ? 'cast-leave' : 'cast-land',
+        }}
+      />
+    </div>
+  );
+}
+
 export function PageTurnLayer({ turn, urlFor }: { turn: Turn; urlFor: UrlFor }) {
   const { from, to, dir } = turn;
   const single = from[0]?.side === 'center' || to[0]?.side === 'center';
 
   if (single) {
-    const base = dir > 0 ? to[0] : from[0];
-    const leaf = dir > 0 ? from[0] : to[0];
+    // The outgoing page hinges away from its spine edge (left going forward,
+    // right going back) and the incoming page is already lying underneath.
+    const base = to[0];
+    const leaf = from[0];
+    const hinge = dir > 0 ? 'left' : 'right';
     return (
       <div className="turn-space absolute inset-0">
         {base && <StaticPage slot={base} urlFor={urlFor} showGutter={false} />}
+        {base && <CastShadow box={base.box} anchor={hinge} phase="leave" />}
         {leaf && (
           <div
             className="leaf"
@@ -96,7 +133,7 @@ export function PageTurnLayer({ turn, urlFor }: { turn: Turn; urlFor: UrlFor }) 
               top: leaf.box.y,
               width: leaf.box.w,
               height: leaf.box.h,
-              transformOrigin: 'left center',
+              transformOrigin: `${hinge} center`,
               animationName: dir > 0 ? 'leaf-peel-fwd' : 'leaf-peel-back',
             }}
           >
@@ -105,10 +142,11 @@ export function PageTurnLayer({ turn, urlFor }: { turn: Turn; urlFor: UrlFor }) 
               <div
                 className="leaf-shade"
                 style={{
-                  background: 'linear-gradient(90deg, rgba(0,0,0,0.05), rgba(0,0,0,0.45))',
-                  animationName: dir > 0 ? 'shade-rise' : 'shade-fall',
+                  background: `linear-gradient(${hinge === 'left' ? '90deg' : '270deg'}, rgba(0,0,0,0.02), rgba(0,0,0,0.42))`,
+                  animationName: 'shade-rise',
                 }}
               />
+              <Sheen hinge={hinge} />
             </div>
           </div>
         )}
@@ -124,28 +162,16 @@ export function PageTurnLayer({ turn, urlFor }: { turn: Turn; urlFor: UrlFor }) 
   const front = dir > 0 ? fromR : fromL;
   const back = dir > 0 ? toL : toR;
   const leafBox = front?.box ?? back?.box;
-  // Where the turning sheet's shadow falls (the side it is travelling over).
-  const shadowBox = dir > 0 ? baseL?.box ?? toL?.box : baseR?.box ?? toR?.box;
+  // The page being uncovered (sheet lifts off it) and the one it lands on.
+  const leaving = dir > 0 ? baseR : baseL;
+  const landing = dir > 0 ? baseL ?? toL : baseR ?? toR;
 
   return (
     <div className="turn-space absolute inset-0">
       {baseL && <StaticPage slot={baseL} urlFor={urlFor} showGutter />}
       {baseR && <StaticPage slot={baseR} urlFor={urlFor} showGutter />}
-      {shadowBox && (
-        <div
-          className="leaf-shade"
-          style={{
-            left: shadowBox.x,
-            top: shadowBox.y,
-            width: shadowBox.w,
-            height: shadowBox.h,
-            inset: 'auto',
-            position: 'absolute',
-            background: `linear-gradient(${dir > 0 ? '270deg' : '90deg'}, rgba(0,0,0,0.45), rgba(0,0,0,0) 70%)`,
-            animationName: 'cast-shadow',
-          }}
-        />
-      )}
+      {leaving && <CastShadow box={leaving.box} anchor={dir > 0 ? 'left' : 'right'} phase="leave" />}
+      {landing && <CastShadow box={landing.box} anchor={dir > 0 ? 'right' : 'left'} phase="land" />}
       {leafBox && (
         <div
           className="leaf"
@@ -167,6 +193,7 @@ export function PageTurnLayer({ turn, urlFor }: { turn: Turn; urlFor: UrlFor }) 
                 animationName: 'shade-rise',
               }}
             />
+            <Sheen hinge={dir > 0 ? 'left' : 'right'} />
           </div>
           <div className="leaf-face leaf-back">
             {back && <PageImg page={back.page} urlFor={urlFor} />}
@@ -174,10 +201,11 @@ export function PageTurnLayer({ turn, urlFor }: { turn: Turn; urlFor: UrlFor }) 
               className="leaf-shade"
               style={{
                 // The back face is mirrored, so its spine edge is on the opposite local side.
-                background: `linear-gradient(${dir > 0 ? '90deg' : '270deg'}, rgba(0,0,0,0.5), rgba(0,0,0,0.08) 60%)`,
+                background: `linear-gradient(${dir > 0 ? '270deg' : '90deg'}, rgba(0,0,0,0.5), rgba(0,0,0,0.08) 60%)`,
                 animationName: 'shade-fall',
               }}
             />
+            <Sheen hinge={dir > 0 ? 'right' : 'left'} />
           </div>
         </div>
       )}
