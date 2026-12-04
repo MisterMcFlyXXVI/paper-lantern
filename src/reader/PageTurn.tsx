@@ -178,7 +178,7 @@ export function PageTurnLayer({ turn, urlFor }: { turn: Turn; urlFor: UrlFor }) 
             animationName: dir > 0 ? 'leaf-fwd' : 'leaf-back',
           }}
         >
-          <div className="leaf-face">
+          <div className="leaf-face leaf-front">
             {front && <PageImg page={front.page} urlFor={urlFor} />}
             {front && <Gutter side={front.side} />}
             <Shade hinge={hinge} phase="in" />
