@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Page } from '../db/types';
 import { fitRow, type Slot } from './layout';
-import { PageTurnLayer, SpineCrease, StaticPage, TURN_MS, type Turn } from './PageTurn';
+import { PageTurnLayer, SpineCrease, StaticPage, TURN_FADE_MS, TURN_MS, type Turn } from './PageTurn';
 import { useViewport } from '../lib/useViewport';
 import { Spyglass } from './Spyglass';
 import { CastHelp } from './CastHelp';
@@ -161,7 +161,7 @@ export function TheaterMode({
     const dir = pages[0].pageIndex > prev.pages[0].pageIndex ? 1 : -1;
     window.clearTimeout(turnT.current);
     setTurn({ id: Date.now(), dir, from: slotsOf(prev.pages), to: slotsOf(pages) });
-    turnT.current = window.setTimeout(() => setTurn(null), TURN_MS + 40);
+    turnT.current = window.setTimeout(() => setTurn(null), TURN_MS + TURN_FADE_MS + 40);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sig]);
   useEffect(() => () => window.clearTimeout(turnT.current), []);
@@ -188,10 +188,7 @@ export function TheaterMode({
       }}
     >
       <div className="relative overflow-hidden bg-[#0b0a09]" style={{ width: fw, height: fh }}>
-        {turn ? (
-          <PageTurnLayer key={turn.id} turn={turn} urlFor={urlFor} />
-        ) : (
-          <div className="absolute inset-0">
+        <div className="absolute inset-0 isolate">
             {slots.map((slot, i) => (
               <StaticPage
                 key={slot.page.id}
@@ -205,7 +202,7 @@ export function TheaterMode({
             ))}
             {twoUp && <SpineCrease slots={slots} />}
           </div>
-        )}
+        {turn && <PageTurnLayer key={turn.id} turn={turn} urlFor={urlFor} />}
       </div>
 
       {spy && <Spyglass targets={targets} onClose={() => setSpy(false)} redrawKey={`${pages.map((p) => p.id).join()}|${vp.w}x${vp.h}`} />}

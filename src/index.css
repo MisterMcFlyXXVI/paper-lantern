@@ -75,6 +75,9 @@ input[type='range'] { accent-color: var(--color-amber); height: 44px; }
 
 /* ---- Page-turn leaf (hardware-accelerated CSS 3D) -------------------------- */
 :root { --turn-ms: 650ms; --turn-ease: cubic-bezier(0.22, 0.85, 0.36, 1); }
+/* Fades the finished turn into the still pages beneath it, so the hand-over is never a snap. */
+.turn-fade { animation: turn-fade 180ms linear var(--turn-ms) forwards; }
+@keyframes turn-fade { from { opacity: 1; } to { opacity: 0; } }
 .turn-space { perspective: 1800px; perspective-origin: 50% 50%; transform-style: preserve-3d; }
 .leaf { position: absolute; transform-style: preserve-3d; will-change: transform; animation-duration: var(--turn-ms); animation-timing-function: var(--turn-ease); animation-fill-mode: forwards; }
 .leaf-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; background: #2a241e; }
@@ -96,5 +99,5 @@ input[type='range'] { accent-color: var(--color-amber); height: 44px; }
 @keyframes shade-out { from { opacity: 1; } to { opacity: 0; } }
 @keyframes pl-dwell { from { width: 0%; } to { width: 100%; } }
 @media (prefers-reduced-motion: reduce) {
-  .leaf, .leaf-shade { animation-duration: 1ms !important; }
+  .leaf, .leaf-shade, .turn-fade { animation-duration: 1ms !important; animation-delay: 0ms !important; }
 }

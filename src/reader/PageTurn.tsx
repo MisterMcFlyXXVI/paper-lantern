@@ -22,6 +22,8 @@ export interface Turn {
 
 /** Matches --turn-ms in index.css. */
 export const TURN_MS = 650;
+/** Once the sheet has landed, the turn fades into the still pages drawn beneath it (matches .turn-fade). */
+export const TURN_FADE_MS = 180;
 
 type UrlFor = (p: Page) => string | null;
 
@@ -45,7 +47,10 @@ export function StaticPage({
   const { box, page, side } = slot;
   const url = urlFor(page);
   return (
-    <div className="absolute bg-walnut-2 shadow-[0_10px_40px_rgba(0,0,0,0.6)]" style={{ left: box.x, top: box.y, width: box.w, height: box.h }}>
+    <div className="absolute bg-walnut-2" style={{ left: box.x, top: box.y, width: box.w, height: box.h }}>
+      {/* The drop shadow sits behind every page (negative z-index, so the parent
+          must be isolated): one page's shadow never darkens its facing page. */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 shadow-[0_10px_40px_rgba(0,0,0,0.6)]" />
       {url && <img ref={imgRef} src={url} alt={`Page ${page.pageIndex + 1}`} draggable={false} decoding="async" className="h-full w-full" />}
       {showGutter && <Gutter side={side} />}
     </div>
@@ -116,8 +121,9 @@ export function PageTurnLayer({ turn, urlFor }: { turn: Turn; urlFor: UrlFor }) 
     const leaf = from[0];
     const hinge = dir > 0 ? 'left' : 'right';
     return (
+      <div className="turn-fade absolute inset-0">
       <div className="turn-space absolute inset-0">
-        {base && <StaticPage slot={base} urlFor={urlFor} showGutter={false} />}
+        <div className="absolute inset-0 isolate">{base && <StaticPage slot={base} urlFor={urlFor} showGutter={false} />}</div>
         {leaf && (
           <div
             className="leaf"
@@ -137,6 +143,7 @@ export function PageTurnLayer({ turn, urlFor }: { turn: Turn; urlFor: UrlFor }) 
           </div>
         )}
       </div>
+      </div>
     );
   }
 
@@ -153,9 +160,12 @@ export function PageTurnLayer({ turn, urlFor }: { turn: Turn; urlFor: UrlFor }) 
   const landHinge = dir > 0 ? 'right' : 'left';
 
   return (
-    <div className="turn-space absolute inset-0">
-      {baseL && <StaticPage slot={baseL} urlFor={urlFor} showGutter />}
-      {baseR && <StaticPage slot={baseR} urlFor={urlFor} showGutter />}
+    <div className="turn-fade absolute inset-0">
+      <div className="turn-space absolute inset-0">
+      <div className="absolute inset-0 isolate">
+        {baseL && <StaticPage slot={baseL} urlFor={urlFor} showGutter />}
+        {baseR && <StaticPage slot={baseR} urlFor={urlFor} showGutter />}
+      </div>
       {leafBox && (
         <div
           className="leaf"
@@ -182,6 +192,7 @@ export function PageTurnLayer({ turn, urlFor }: { turn: Turn; urlFor: UrlFor }) 
         </div>
       )}
       {baseL && baseR && <SpineCrease slots={[baseL, baseR]} lift />}
+    </div>
     </div>
   );
 }

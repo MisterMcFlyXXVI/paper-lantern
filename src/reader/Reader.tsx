@@ -13,7 +13,7 @@ import { WindDownOverlay, useWindDown } from './windDown';
 import { BookplateEditor } from '../components/BookplateEditor';
 import { KeepsakeSheet } from '../components/KeepsakeSheet';
 import { VideoExportModal } from '../components/VideoExportModal';
-import { PageTurnLayer, SpineCrease, StaticPage, TURN_MS, type Turn } from './PageTurn';
+import { PageTurnLayer, SpineCrease, StaticPage, TURN_FADE_MS, TURN_MS, type Turn } from './PageTurn';
 import { NarrationPanel } from './NarrationPanel';
 import { playNarration, stopNarration, useNarrationState } from '../audio/voice';
 import { usePageURLs } from './usePageURLs';
@@ -187,7 +187,7 @@ export function Reader({ bookId }: { bookId: string }) {
     if (!reduceMotion && !theater && !spyglass && Math.abs(to - viewIx) === 1 && xf.s <= TURN_LOCK_ZOOM) {
       window.clearTimeout(turnT.current);
       setTurn({ id: Date.now(), dir: d > 0 ? 1 : -1, from: slotsFor(viewIx), to: slotsFor(to) });
-      turnT.current = window.setTimeout(() => setTurn(null), TURN_MS + 40);
+      turnT.current = window.setTimeout(() => setTurn(null), TURN_MS + TURN_FADE_MS + 40);
     } else setTurn(null);
     setViewIx(to);
   };
@@ -541,10 +541,9 @@ export function Reader({ bookId }: { bookId: string }) {
             transition: g.current.mode === 'none' ? 'transform 220ms ease-out' : 'none',
           }}
         >
-          {turn ? (
-            <PageTurnLayer key={turn.id} turn={turn} urlFor={urlFor} />
-          ) : (
-            <>
+          {/* The still pages are always drawn, so they're painted before a turn
+              ends; the turn plays on top of them and then fades into them. */}
+          <div className="absolute inset-0 isolate">
               {slots.map((slot, i) => (
                 <StaticPage
                   key={slot.page.id}
@@ -557,8 +556,8 @@ export function Reader({ bookId }: { bookId: string }) {
                 />
               ))}
               {spread && <SpineCrease slots={slots} />}
-            </>
-          )}
+          </div>
+          {turn && <PageTurnLayer key={turn.id} turn={turn} urlFor={urlFor} />}
         </div>
         {!pages && <p className="absolute inset-0 grid place-items-center text-parchment-dim">Opening book…</p>}
 
