@@ -10,7 +10,7 @@ import { ImportPdfDialog } from './ImportPdfDialog';
 import { AudioPanel } from '../audio/AudioPanel';
 import { useAudioState } from '../audio/engine';
 import { Button, IconButton, ProgressBar, Sheet } from './ui';
-import { IconCamera, IconDownload, IconLantern, IconMoon, IconMore, IconPdf, IconSettings, IconTrash } from './Icons';
+import { IconCamera, IconDownload, IconMoon, IconMore, IconPdf, IconSettings, IconTrash } from './Icons';
 
 function BookCard({ book, onMenu }: { book: Book; onMenu: (b: Book) => void }) {
   const cover = useObjectURL(book.coverBlob);
@@ -70,9 +70,7 @@ export function Bookshelf() {
       <header className="sticky top-0 z-20 bg-espresso/90 pt-safe backdrop-blur-md">
         <div className="px-safe mx-auto flex max-w-6xl items-center gap-2 py-2">
           <div className="flex flex-1 items-center gap-2">
-            <span className="grid h-10 w-10 place-items-center rounded-2xl bg-amber/15 text-amber lantern-glow">
-              <IconLantern />
-            </span>
+            <img src="/icons/icon-192.png" alt="" width={40} height={40} className="h-10 w-10 rounded-xl lantern-glow" />
             <h1 className="font-serif text-2xl tracking-tight text-parchment">Paper Lantern</h1>
           </div>
           <IconButton label="Bedtime sounds" onClick={() => setAudioOpen(true)} active={playing}>

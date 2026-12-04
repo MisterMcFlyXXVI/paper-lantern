@@ -63,4 +63,4 @@ Each later push to the branch Vercel watches redeploys automatically. When a new
 
 ## Regenerating icons
 
-`public/icons/icon.svg` is the master icon. To rebuild the PNG fallbacks, run `npm run icons`. This needs Playwright with Chromium installed.
+The app icon artwork lives at `assets-src/icon-source.jpg`. To rebuild every icon size in `public/icons/`, run `npm run icons`. This needs Python 3 with Pillow (`pip install pillow`).
