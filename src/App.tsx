@@ -23,6 +23,7 @@ export default function App() {
     <>
       <StorybookFilters />
       {paper && <div className="paper-grain-bg" aria-hidden="true" />}
+      {paper && <div className="status-beam" aria-hidden="true" />}
       {route.name === 'shelf' && <Bookshelf />}
       {route.name === 'reader' && <Reader key={route.bookId} bookId={route.bookId} />}
       {route.name === 'scanner' && <Scanner />}

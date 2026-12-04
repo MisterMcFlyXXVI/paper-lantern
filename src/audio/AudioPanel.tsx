@@ -28,14 +28,14 @@ export function AudioPanel({ open, onClose }: { open: boolean; onClose: () => vo
             aria-pressed={a.active[s.id]}
             onClick={() => toggleSound(s.id)}
             className={`tap flex items-center justify-between rounded-2xl px-4 py-3 text-left transition-colors ${
-              a.active[s.id] ? 'bg-amber/15 ring-1 ring-amber/60' : 'bg-black/25 active:bg-white/10'
+              a.active[s.id] ? 'bg-amber/15 ring-1 ring-amber/60' : 'bg-inset active:bg-hover'
             }`}
           >
             <span>
               <span className={`block font-serif text-lg ${a.active[s.id] ? 'text-amber' : 'text-parchment'}`}>{s.label}</span>
               <span className="block text-xs text-parchment-dim">{s.hint}</span>
             </span>
-            <span className={`h-3 w-3 rounded-full ${a.active[s.id] ? 'bg-amber shadow-[0_0_12px_#E89B3C]' : 'bg-white/15'}`} />
+            <span className={`h-3 w-3 rounded-full ${a.active[s.id] ? 'bg-amber shadow-[0_0_12px_#E89B3C]' : 'bg-track'}`} />
           </button>
         ))}
       </div>
@@ -45,7 +45,7 @@ export function AudioPanel({ open, onClose }: { open: boolean; onClose: () => vo
           type="button"
           aria-label={a.muted ? 'Unmute' : 'Mute'}
           onClick={() => setMuted(!a.muted)}
-          className="tap grid place-items-center rounded-full bg-black/25 text-parchment"
+          className="tap grid place-items-center rounded-full bg-inset text-parchment"
         >
           {a.muted ? <IconMute /> : <IconVolume />}
         </button>

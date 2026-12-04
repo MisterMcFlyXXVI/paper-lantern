@@ -174,7 +174,7 @@ export function PageManager({ bookId }: { bookId: string }) {
 
       {note && (
         <div className="pointer-events-none fixed inset-x-0 bottom-6 z-50 flex justify-center pb-safe" role="status">
-          <span className="rounded-full bg-black/80 px-4 py-2 text-sm text-parchment shadow-xl">{note}</span>
+          <span className="rounded-full bg-[#2b2016]/90 px-4 py-2 text-sm text-[#faf4e6] shadow-xl">{note}</span>
         </div>
       )}
 
@@ -254,19 +254,19 @@ function Tile({
   return (
     <div
       ref={register}
-      className={`flex flex-col rounded-2xl bg-walnut-2 p-2 shadow-lg ring-1 ring-white/5 transition-opacity ${dragging ? 'opacity-30 ring-2 ring-amber' : ''}`}
+      className={`flex flex-col rounded-2xl bg-walnut-2 p-2 shadow-lg ring-1 ring-line transition-opacity ${dragging ? 'opacity-30 ring-2 ring-amber' : ''}`}
     >
-      <div className="relative grid place-items-center overflow-hidden rounded-lg bg-black/30" style={{ aspectRatio: '3 / 4' }}>
+      <div className="relative grid place-items-center overflow-hidden rounded-lg bg-inset" style={{ aspectRatio: '3 / 4' }}>
         {url ? (
           <img src={url} alt={`Page ${index + 1}`} draggable={false} className="max-h-full max-w-full object-contain" />
         ) : (
           <span className="text-xs text-parchment-dim">…</span>
         )}
-        <span className="absolute left-1.5 top-1.5 rounded-full bg-black/70 px-2 py-0.5 text-xs font-semibold tabular-nums text-parchment">{index + 1}</span>
+        <span className="absolute left-1.5 top-1.5 rounded-full bg-black/70 px-2 py-0.5 text-xs font-semibold tabular-nums text-[#faf4e6]">{index + 1}</span>
         <div className="absolute right-1.5 top-1.5 flex gap-1">
-          {page.kind === 'bookplate' && <span className="rounded-full bg-amber/90 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-espresso">Bookplate</span>}
+          {page.kind === 'bookplate' && <span className="rounded-full bg-amber/90 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-on-accent">Bookplate</span>}
           {voiced && (
-            <span className="grid h-6 w-6 place-items-center rounded-full bg-amber text-espresso" title="Has recorded narration" aria-label="Has recorded narration">
+            <span className="grid h-6 w-6 place-items-center rounded-full bg-amber text-on-accent" title="Has recorded narration" aria-label="Has recorded narration">
               <IconMic size={14} />
             </span>
           )}
@@ -280,7 +280,7 @@ function Tile({
           type="button"
           aria-label={`Drag to reorder page ${index + 1}`}
           title="Drag to reorder"
-          className="tap grid cursor-grab place-items-center rounded-full text-parchment-dim active:cursor-grabbing active:bg-white/10"
+          className="tap grid cursor-grab place-items-center rounded-full text-parchment-dim active:cursor-grabbing active:bg-hover"
           style={{ touchAction: 'none' }}
           onPointerDown={onGrip}
           onPointerMove={onGripMove}
@@ -307,7 +307,7 @@ function Ghost({ page, drag }: { page: Page; drag: Drag }) {
       className="pointer-events-none fixed z-50 rounded-2xl bg-walnut-2 p-2 shadow-[0_20px_50px_rgba(0,0,0,0.7)] ring-2 ring-amber"
       style={{ left: drag.x - drag.ox, top: drag.y - drag.oy, width: drag.w, transform: 'rotate(-2deg) scale(1.04)' }}
     >
-      <div className="grid place-items-center overflow-hidden rounded-lg bg-black/30" style={{ aspectRatio: '3 / 4' }}>
+      <div className="grid place-items-center overflow-hidden rounded-lg bg-inset" style={{ aspectRatio: '3 / 4' }}>
         {url && <img src={url} alt="" className="max-h-full max-w-full object-contain" />}
       </div>
       <p className="mt-1 text-center text-xs text-amber">Drop at position {drag.target + 1}</p>

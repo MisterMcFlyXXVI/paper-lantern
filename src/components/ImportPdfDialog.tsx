@@ -72,11 +72,11 @@ export function ImportPdfDialog({ file, onClose }: { file: File | null; onClose:
         <div className="grid gap-4">
           <label className="block">
             <span className="mb-1 block text-sm text-parchment-dim">Title</span>
-            <input value={title} onChange={(e) => setTitle(e.target.value)} disabled={!!progress} className="tap w-full rounded-xl bg-black/30 px-3 font-serif text-lg text-parchment outline-none ring-amber/50 focus:ring-2" />
+            <input value={title} onChange={(e) => setTitle(e.target.value)} disabled={!!progress} className="tap w-full rounded-xl bg-inset px-3 font-serif text-lg text-parchment outline-none ring-amber/50 focus:ring-2" />
           </label>
           <label className="block">
             <span className="mb-1 block text-sm text-parchment-dim">Author</span>
-            <input value={author} onChange={(e) => setAuthor(e.target.value)} disabled={!!progress} className="tap w-full rounded-xl bg-black/30 px-3 text-parchment outline-none ring-amber/50 focus:ring-2" />
+            <input value={author} onChange={(e) => setAuthor(e.target.value)} disabled={!!progress} className="tap w-full rounded-xl bg-inset px-3 text-parchment outline-none ring-amber/50 focus:ring-2" />
           </label>
           <p className="text-sm text-parchment-dim">
             {probe.numPages} PDF page{probe.numPages === 1 ? '' : 's'} · rendered at up to 3072px for crisp Spyglass zoom.

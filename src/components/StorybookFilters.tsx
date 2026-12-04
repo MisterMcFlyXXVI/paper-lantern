@@ -2,11 +2,13 @@ import { useEffect } from 'react';
 
 /**
  * Storybook look, shared by the whole interface:
- * - generates the cold-press paper tooth and walnut wood-grain textures once,
- *   offscreen, and exposes them as CSS variables (--paper-grain, --wood-grain);
+ * - generates the cold-press paper tooth and the oak wood-grain textures once,
+ *   offscreen, and exposes them as CSS variables: --paper-grain (for blend-mode
+ *   overlays), --paper-tint (the same tooth pre-faded to 6%, to multiply into a
+ *   surface) and --wood-grain (light streaks, multiplied into wood colors);
  * - renders the hidden SVG filter definitions used by hand-inked frames
- *   (#ink-border), watercolor spots (#wash-bleed) and glowing fireflies
- *   (#firefly-glow).
+ *   (#ink-border), deckled paper edges (#deckle), watercolor spots
+ *   (#wash-bleed) and glowing fireflies (#firefly-glow).
  */
 export function StorybookFilters() {
   useEffect(() => {
@@ -18,6 +20,10 @@ export function StorybookFilters() {
         <filter id="ink-border" x="-4%" y="-4%" width="108%" height="108%">
           <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="11" result="noise" />
           <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.5" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+        <filter id="deckle" x="-3%" y="-3%" width="106%" height="106%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="2" seed="3" result="noise" />
+          <feDisplacementMap in="SourceGraphic" in2="noise" scale="3" xChannelSelector="R" yChannelSelector="G" />
         </filter>
         <filter id="wash-bleed" x="-30%" y="-30%" width="160%" height="160%">
           <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="3" seed="4" result="noise" />
@@ -43,7 +49,9 @@ function installTextures() {
   if (installed || typeof document === 'undefined') return;
   installed = true;
   const root = document.documentElement.style;
-  void toURL(paperGrain(256), 256, 256).then((u) => u && root.setProperty('--paper-grain', `url("${u}")`));
+  const grain = paperGrain(256);
+  void toURL(grain, 256, 256).then((u) => u && root.setProperty('--paper-grain', `url("${u}")`));
+  void toURL(fade(grain, 0.06), 256, 256).then((u) => u && root.setProperty('--paper-tint', `url("${u}")`));
   void toURL(woodGrain(512, 64), 512, 64).then((u) => u && root.setProperty('--wood-grain', `url("${u}")`));
 }
 
@@ -119,26 +127,38 @@ function paperGrain(n: number) {
   return px;
 }
 
-/** Walnut plank: long streaky grain with darker growth lines; tiles in both directions. */
+/**
+ * Oak grain as light streaks (white with darker growth lines), meant to be
+ * multiplied into a wood color; tiles in both directions.
+ */
 function woodGrain(w: number, h: number) {
   const a = tileNoise(w, h, 5, 10, 7);
   const b = tileNoise(w, h, 11, 28, 19);
   const c = tileNoise(w, h, 40, 64, 23);
   const px = new Uint8ClampedArray(w * h * 4);
-  const dark = [46, 29, 17];
-  const light = [122, 82, 50];
   for (let k = 0; k < w * h; k++) {
     const n = a[k] * 0.6 + b[k] * 0.3 + c[k] * 0.1;
-    const rings = n * 9;
-    const line = Math.pow(Math.abs(Math.sin(rings * Math.PI)), 6); // thin darker grain lines
-    const t = Math.min(1, Math.max(0, 0.35 + (b[k] - 0.5) * 0.7 + (c[k] - 0.5) * 0.25 - line * 0.35));
+    const line = Math.pow(Math.abs(Math.sin(n * 9 * Math.PI)), 6); // thin darker growth lines
+    const t = Math.min(1, Math.max(0, 0.62 + (b[k] - 0.5) * 0.5 + (c[k] - 0.5) * 0.2 - line * 0.32));
+    const v = 150 + t * 105;
     const i = k * 4;
-    px[i] = dark[0] + (light[0] - dark[0]) * t;
-    px[i + 1] = dark[1] + (light[1] - dark[1]) * t;
-    px[i + 2] = dark[2] + (light[2] - dark[2]) * t;
+    px[i] = v;
+    px[i + 1] = v * 0.97;
+    px[i + 2] = v * 0.93;
     px[i + 3] = 255;
   }
   return px;
+}
+
+/** The grain as it looks multiplied in at `amount` opacity: 1 - amount + amount * grain. */
+function fade(src: Uint8ClampedArray, amount: number) {
+  const out = new Uint8ClampedArray(src.length);
+  for (let i = 0; i < src.length; i += 4) {
+    const v = 255 * (1 - amount) + src[i] * amount;
+    out[i] = out[i + 1] = out[i + 2] = v;
+    out[i + 3] = 255;
+  }
+  return out;
 }
 
 async function toURL(data: Uint8ClampedArray, w: number, h: number): Promise<string | null> {

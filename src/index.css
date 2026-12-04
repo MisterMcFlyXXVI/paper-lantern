@@ -3,18 +3,65 @@
 @import '@fontsource-variable/nunito-sans';
 @import './styles/storybook.css';
 
-@theme {
-  --color-espresso: #141210;
-  --color-walnut: #1f1b17;
-  --color-walnut-2: #2a241e;
-  --color-walnut-3: #3a3129;
-  --color-amber: #e89b3c;
-  --color-amber-soft: #f2b86a;
-  --color-parchment: #f5efe6;
-  --color-parchment-dim: #b9ad9c;
+/*
+ * Color tokens. The names are historical; what they mean now:
+ *   espresso = page canvas      walnut / walnut-2 / walnut-3 = card, raised, deeper surfaces
+ *   parchment = main ink (text) parchment-dim = muted text
+ *   amber / amber-soft = honey-terracotta highlight   moss / moss-deep = primary accent
+ *   berry = berry-red accent    inset / hover / track / line = trays, presses, tracks, rules
+ * Defaults are the Sunlit Meadow & Parchment theme; [data-theme='twilight'] and
+ * .scope-dark (reader, TV mode, camera) redefine the same variables.
+ */
+@theme static {
+  --color-espresso: #f3ebda;
+  --color-walnut: #faf4e6;
+  --color-walnut-2: #f1e7d2;
+  --color-walnut-3: #e6d8bc;
+  --color-parchment: #2b2016;
+  --color-parchment-dim: #66523e;
+  --color-amber: #c97a34;
+  --color-amber-soft: #d98a3c;
+  --color-moss: #567850;
+  --color-moss-deep: #3f5e3b;
+  --color-berry: #b54a3d;
+  --color-on-accent: #faf4e6;
+  --color-inset: rgba(110, 82, 52, 0.08);
+  --color-hover: rgba(110, 82, 52, 0.12);
+  --color-track: rgba(110, 82, 52, 0.16);
+  --color-line: rgba(110, 82, 52, 0.22);
+  --color-scrim: rgba(43, 32, 22, 0.38);
   --font-serif: 'Fraunces Variable', 'Lora', Georgia, serif;
   --font-sans: 'Nunito Sans Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
+
+/* Twilight Woods: deep pine-moss for reading in a dark bedroom. */
+:root[data-theme='twilight'],
+.scope-dark {
+  --color-espresso: #1b221b;
+  --color-walnut: #262e24;
+  --color-walnut-2: #2e382c;
+  --color-walnut-3: #3a4637;
+  --color-parchment: #f1e8d6;
+  --color-parchment-dim: #b9b09a;
+  --color-amber: #e89b3c;
+  --color-amber-soft: #f2b86a;
+  --color-berry: #e0705f;
+  --color-on-accent: #241505;
+  --color-inset: rgba(0, 0, 0, 0.25);
+  --color-hover: rgba(255, 255, 255, 0.1);
+  --color-track: rgba(255, 255, 255, 0.13);
+  --color-line: rgba(255, 255, 255, 0.12);
+  --color-scrim: rgba(0, 0, 0, 0.6);
+  color-scheme: dark;
+}
+/* Reader, TV mode and camera are always dark, on a soft moss-charcoal so
+   illustrated pages pop without bright edges at bedtime. */
+.scope-dark {
+  --color-espresso: #181c18;
+  color: var(--color-parchment);
+}
+:root { color-scheme: light; }
+:root[data-theme='twilight'] { color-scheme: dark; }
 
 :root {
   --sat: env(safe-area-inset-top, 0px);
@@ -34,6 +81,7 @@ body,
 /* Only the root paints the background, so the paper grain layer (z-index -1)
    can sit between it and the content. */
 html { background: var(--color-espresso); }
+body { color: var(--color-parchment); }
 
 body {
   font-family: var(--font-sans);

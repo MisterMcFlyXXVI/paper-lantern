@@ -65,7 +65,7 @@ export function Scanner({ target }: { target?: { bookId: string; pageId: string 
   }, [target, loaded, discard]);
   const exit = () => (target ? navigate({ name: 'pages', bookId: target.bookId }, true) : navigate({ name: 'shelf' }));
 
-  if (!loaded || !draft) return <div className="grid h-dvh-full place-items-center text-parchment-dim">Preparing the scanner…</div>;
+  if (!loaded || !draft) return <div className="scope-dark grid h-dvh-full place-items-center bg-espresso text-parchment-dim">Preparing the scanner…</div>;
 
   const addCaptures = (caps: Captured[]) => {
     const lastFilter = pages[pages.length - 1]?.filter;
@@ -249,7 +249,7 @@ export function Scanner({ target }: { target?: { bookId: string; pageId: string 
   };
 
   return (
-    <div className="h-dvh-full flex flex-col bg-espresso">
+    <div className="scope-dark h-dvh-full flex flex-col bg-espresso">
       <header className="px-safe flex items-center gap-2 pt-safe pb-1">
         <IconButton label="Back" onClick={() => (effectiveStep === 'save' ? setStep('edit') : exit())}>
           <IconBack />

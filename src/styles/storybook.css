@@ -1,20 +1,51 @@
 /*
- * Storybook look: hand-painted watercolor and ink, matching the app icon.
- * Textures (--paper-grain, --wood-grain) and the SVG filters (#ink-border,
- * #wash-bleed, #firefly-glow) come from components/StorybookFilters.tsx.
+ * Storybook look: Fairytale Woods & Shire. Daylight-first watercolor parchment,
+ * mossy greens, honey oak, terracotta and fountain-pen sepia ink, with a
+ * Twilight Woods variant ([data-theme='twilight']) and an always-dark scope for
+ * the reader (.scope-dark, tokens in index.css).
+ * Textures (--paper-grain, --paper-tint, --wood-grain) and the SVG filters
+ * (#ink-border, #deckle, #wash-bleed, #firefly-glow) come from
+ * components/StorybookFilters.tsx.
  * Unlayered on purpose, so these win over Tailwind utilities on the same element.
  */
 
 :root {
   --organic-radius: 18px 22px 19px 24px / 21px 17px 23px 18px;
   --organic-pill: 22px 26px 23px 20px / 24px 21px 26px 22px;
-  --sepia-ink: rgba(92, 52, 18, 0.78);
-  --pale-ink: rgba(214, 180, 132, 0.3);
+
+  /* Sunlit Meadow & Parchment */
+  --ink: #2b2016;
+  --ink-sepia: rgba(110, 82, 52, 0.28);
+  --ink-strong: rgba(92, 64, 38, 0.55);
+  --flourish-ink: rgba(84, 58, 34, 0.78);
+  --flourish-ink-fine: rgba(84, 58, 34, 0.45);
+  --leaf-wash: rgba(110, 146, 92, 0.55);
+  --leaf-wash-2: rgba(150, 168, 96, 0.5);
+  --berry-wash: rgba(201, 98, 62, 0.62);
+  --glow: rgb(236, 170, 80);
+  --card-shadow: 0 6px 18px rgba(74, 53, 32, 0.1), 0 1px 2px rgba(74, 53, 32, 0.08);
+  --grain-blend: multiply;
+  --grain-opacity: 0.06;
+}
+:root[data-theme='twilight'],
+.scope-dark {
+  --ink: #f1e8d6;
+  --ink-sepia: rgba(232, 190, 130, 0.22);
+  --ink-strong: rgba(232, 176, 104, 0.45);
+  --flourish-ink: rgba(234, 206, 160, 0.66);
+  --flourish-ink-fine: rgba(234, 206, 160, 0.38);
+  --leaf-wash: rgba(124, 150, 96, 0.5);
+  --leaf-wash-2: rgba(196, 150, 70, 0.45);
+  --berry-wash: rgba(214, 112, 84, 0.55);
+  --glow: rgb(255, 196, 110);
+  --card-shadow: 0 10px 26px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 236, 200, 0.05);
+  --grain-blend: soft-light;
+  --grain-opacity: 0.07;
 }
 
-/* ---- Cold-press paper grain ------------------------------------------------- */
+/* ---- Canvas ------------------------------------------------------------------ */
 
-/* Over the page background only: it sits under all content (z-index -1). */
+/* Paper tooth over the canvas, under all content (z-index -1). */
 .paper-grain-bg {
   position: fixed;
   inset: 0;
@@ -22,46 +53,77 @@
   pointer-events: none;
   background-image: var(--paper-grain, none);
   background-size: 256px 256px;
-  mix-blend-mode: soft-light;
-  opacity: 0.07;
+  mix-blend-mode: var(--grain-blend);
+  opacity: var(--grain-opacity);
 }
 
-/* A faint violet night-sky wash at the top of a screen, like the icon's sky. */
+/* Soft sage and sunlight watercolor washes across the parchment. */
 .storybook-bg {
   background-image:
-    radial-gradient(120% 55% at 50% -12%, rgba(88, 70, 140, 0.2), rgba(88, 70, 140, 0) 70%),
-    radial-gradient(70% 40% at 88% 4%, rgba(232, 155, 60, 0.06), rgba(232, 155, 60, 0) 70%);
+    radial-gradient(70% 45% at 12% 8%, rgba(143, 168, 128, 0.14), rgba(143, 168, 128, 0) 70%),
+    radial-gradient(65% 50% at 92% 18%, rgba(224, 179, 108, 0.14), rgba(224, 179, 108, 0) 70%),
+    radial-gradient(80% 55% at 30% 95%, rgba(143, 168, 128, 0.1), rgba(143, 168, 128, 0) 70%),
+    radial-gradient(60% 40% at 85% 75%, rgba(224, 179, 108, 0.1), rgba(224, 179, 108, 0) 70%);
   background-attachment: local;
 }
+:root[data-theme='twilight'] .storybook-bg {
+  background-image:
+    radial-gradient(70% 45% at 15% 6%, rgba(96, 128, 90, 0.16), rgba(96, 128, 90, 0) 70%),
+    radial-gradient(60% 45% at 90% 14%, rgba(232, 155, 60, 0.08), rgba(232, 155, 60, 0) 70%),
+    radial-gradient(80% 55% at 40% 100%, rgba(60, 84, 58, 0.18), rgba(60, 84, 58, 0) 70%);
+}
 
-/* ---- Paper cards: watercolor wash, grain, hand-inked frame ------------------ */
+/* iPhone Home Screen app: the status bar text is white, so in the light theme a
+   strip of dark cedar sits behind it (zero height in the browser). */
+.status-beam {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: env(safe-area-inset-top, 0px);
+  z-index: 70;
+  pointer-events: none;
+  background-color: #6e4a2a;
+  background-image:
+    linear-gradient(180deg, rgba(255, 214, 160, 0.12), rgba(0, 0, 0, 0.25)),
+    var(--wood-grain, none);
+  background-blend-mode: normal, multiply;
+  background-size: 100% 100%, 512px 64px;
+  box-shadow: 0 1px 0 rgba(43, 32, 22, 0.35);
+}
+:root[data-theme='twilight'] .status-beam { display: none; }
+
+/* ---- Vellum cards: deckled watercolor paper, sepia-ink frame ------------------ */
 
 .paper-card {
   position: relative;
   isolation: isolate;
   border-radius: var(--organic-radius);
-  background-color: #221c17;
-  background-image:
-    radial-gradient(90% 70% at 12% 0%, rgba(255, 220, 170, 0.06), rgba(255, 220, 170, 0) 60%),
-    radial-gradient(80% 90% at 100% 100%, rgba(10, 6, 3, 0.35), rgba(10, 6, 3, 0) 70%),
-    radial-gradient(60% 50% at 70% 30%, rgba(120, 82, 52, 0.12), rgba(120, 82, 52, 0) 70%);
-  box-shadow:
-    0 14px 30px rgba(0, 0, 0, 0.45),
-    inset 0 1px 0 rgba(255, 228, 190, 0.07),
-    inset 0 0 22px rgba(0, 0, 0, 0.28);
+  box-shadow: var(--card-shadow);
 }
-/* Paper tooth over the card's own wash, under its content. */
+/* The vellum itself, with paper tooth baked in, its edge gently deckled. */
 .paper-card::before {
   content: '';
   position: absolute;
   inset: 0;
   z-index: -1;
   border-radius: inherit;
-  background-image: var(--paper-grain, none);
-  background-size: 256px 256px;
-  mix-blend-mode: soft-light;
-  opacity: 0.07;
+  background-color: var(--color-walnut);
+  background-image:
+    radial-gradient(90% 70% at 10% 0%, rgba(255, 252, 240, 0.5), rgba(255, 252, 240, 0) 60%),
+    radial-gradient(80% 90% at 100% 100%, rgba(196, 150, 96, 0.08), rgba(196, 150, 96, 0) 70%),
+    var(--paper-tint, none);
+  background-size: 100% 100%, 100% 100%, 256px 256px;
+  background-blend-mode: normal, normal, multiply;
+  filter: url(#deckle);
   pointer-events: none;
+}
+:root[data-theme='twilight'] .paper-card::before,
+.scope-dark .paper-card::before {
+  background-image:
+    radial-gradient(90% 70% at 10% 0%, rgba(255, 236, 200, 0.05), rgba(255, 236, 200, 0) 60%),
+    radial-gradient(80% 90% at 100% 100%, rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0) 70%),
+    var(--paper-tint, none);
 }
 /* Hand-inked frame: only this border is displaced, never the card's text or art. */
 .paper-card::after,
@@ -70,12 +132,12 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  border: 1.25px solid var(--pale-ink);
+  border: 1.25px solid var(--ink-sepia);
   filter: url(#ink-border);
   pointer-events: none;
 }
 .ink-frame { position: relative; }
-.paper-card.glow-frame::after { border-color: rgba(232, 168, 92, 0.42); }
+.paper-card.glow-frame::after { border-color: var(--ink-strong); }
 
 /* Bottom sheets on phones: organic top corners only. */
 .paper-card.sheet-card { border-radius: 22px 26px 0 0 / 24px 20px 0 0; }
@@ -83,79 +145,131 @@
   .paper-card.sheet-card { border-radius: var(--organic-radius); }
 }
 
-/* ---- Gouache-wash buttons ---------------------------------------------------- */
+/* Ex Libris bookplate: a second, finer ink rule inside the frame. */
+.bookplate-rule {
+  position: absolute;
+  inset: 6px;
+  border-radius: 14px 18px 15px 19px / 17px 13px 19px 14px;
+  border: 1px solid var(--ink-sepia);
+  filter: url(#ink-border);
+  pointer-events: none;
+}
 
-.wash-amber,
-.wash-walnut,
-.wash-madder {
+/* ---- Watercolor-wash buttons --------------------------------------------------- */
+
+.wash-primary,
+.wash-accent,
+.wash-soft,
+.wash-danger {
   border-radius: var(--organic-pill);
   border: 1px solid transparent;
   transition: filter 150ms ease, transform 120ms ease;
 }
-.wash-amber:active,
-.wash-walnut:active,
-.wash-madder:active { transform: translateY(1px); }
+.wash-primary:active,
+.wash-accent:active,
+.wash-soft:active,
+.wash-danger:active { transform: translateY(1px); }
+.wash-primary:active,
+.wash-accent:active,
+.wash-danger:active { filter: brightness(1.08) saturate(1.05); }
+.wash-soft:active { filter: brightness(0.96); }
 
-/* Warm amber-ochre watercolor with pigment pooling at the edges. */
-.wash-amber {
+/* Primary: hand-painted mossy forest green with a dark-fern edge. */
+.wash-primary {
+  color: #faf4e6;
+  background-color: #4b6b46;
+  background-image:
+    radial-gradient(110% 90% at 26% 12%, rgba(196, 220, 170, 0.32), rgba(196, 220, 170, 0) 55%),
+    radial-gradient(90% 120% at 88% 96%, rgba(28, 48, 26, 0.45), rgba(28, 48, 26, 0) 62%),
+    radial-gradient(40% 60% at 64% 42%, rgba(120, 156, 104, 0.25), rgba(120, 156, 104, 0) 70%),
+    linear-gradient(180deg, #567850 0%, #3f5e3b 100%);
+  border-color: rgba(34, 52, 30, 0.72);
+  box-shadow: inset 0 0 9px rgba(20, 36, 18, 0.5), inset 0 1px 0 rgba(220, 240, 200, 0.18), 0 3px 9px rgba(52, 66, 40, 0.28);
+  text-shadow: 0 1px 0 rgba(20, 36, 18, 0.35);
+}
+/* Twilight: warm lantern amber. */
+:root[data-theme='twilight'] .wash-primary,
+.scope-dark .wash-primary {
   color: #2a1606;
   background-color: #e89b3c;
   background-image:
     radial-gradient(120% 90% at 28% 12%, rgba(255, 232, 176, 0.55), rgba(255, 232, 176, 0) 55%),
     radial-gradient(90% 120% at 88% 96%, rgba(168, 86, 20, 0.5), rgba(168, 86, 20, 0) 62%),
-    radial-gradient(40% 60% at 62% 40%, rgba(255, 196, 110, 0.25), rgba(255, 196, 110, 0) 70%),
     linear-gradient(162deg, #f4c27a 0%, #eaa24a 38%, #dc8a30 70%, #c27424 100%);
-  border-color: var(--sepia-ink);
+  border-color: rgba(92, 52, 18, 0.78);
   box-shadow: inset 0 0 10px rgba(65, 32, 6, 0.45), 0 4px 12px rgba(0, 0, 0, 0.4);
   text-shadow: 0 1px 0 rgba(255, 236, 200, 0.35);
 }
-.wash-amber:active { filter: brightness(1.06) saturate(1.05); }
 
-/* Translucent espresso wash with a soft lit top edge. */
-.wash-walnut {
+/* Accent: warm terracotta and honey amber. */
+.wash-accent {
+  color: #2b2016;
+  background-color: #d48a40;
+  background-image:
+    radial-gradient(110% 90% at 26% 12%, rgba(255, 226, 170, 0.45), rgba(255, 226, 170, 0) 55%),
+    radial-gradient(90% 120% at 88% 96%, rgba(150, 70, 28, 0.42), rgba(150, 70, 28, 0) 62%),
+    linear-gradient(180deg, #d98a3c 0%, #c97a34 100%);
+  border-color: rgba(110, 60, 24, 0.6);
+  box-shadow: inset 0 0 9px rgba(110, 52, 16, 0.38), inset 0 1px 0 rgba(255, 236, 200, 0.3), 0 3px 9px rgba(110, 70, 30, 0.22);
+}
+
+/* Soft: a creamy vellum wash with a sepia-ink edge. */
+.wash-soft {
   color: var(--color-parchment);
-  background-color: rgba(42, 34, 27, 0.82);
+  background-color: #f7efdc;
   background-image:
-    linear-gradient(180deg, rgba(255, 226, 190, 0.09) 0%, rgba(255, 226, 190, 0) 42%),
-    radial-gradient(110% 120% at 82% 100%, rgba(8, 5, 3, 0.4), rgba(8, 5, 3, 0) 65%),
-    radial-gradient(70% 80% at 20% 30%, rgba(122, 84, 54, 0.22), rgba(122, 84, 54, 0) 70%);
-  border-color: rgba(206, 168, 122, 0.24);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 228, 192, 0.16),
-    inset 0 0 8px rgba(0, 0, 0, 0.35),
-    0 3px 10px rgba(0, 0, 0, 0.35);
+    linear-gradient(180deg, rgba(255, 253, 245, 0.7) 0%, rgba(255, 253, 245, 0) 48%),
+    radial-gradient(110% 120% at 85% 100%, rgba(160, 120, 76, 0.12), rgba(160, 120, 76, 0) 65%);
+  border-color: rgba(110, 82, 52, 0.32);
+  box-shadow: inset 0 -1px 0 rgba(110, 82, 52, 0.08), 0 2px 6px rgba(74, 53, 32, 0.08);
 }
-.wash-walnut:active { filter: brightness(1.18); }
-
-/* Madder-red wash for destructive actions. */
-.wash-madder {
-  color: #fde7e2;
-  background-color: rgba(120, 28, 24, 0.72);
+:root[data-theme='twilight'] .wash-soft,
+.scope-dark .wash-soft {
+  background-color: rgba(42, 50, 39, 0.85);
   background-image:
-    linear-gradient(180deg, rgba(255, 200, 190, 0.1) 0%, rgba(255, 200, 190, 0) 45%),
-    radial-gradient(110% 120% at 85% 100%, rgba(40, 4, 2, 0.45), rgba(40, 4, 2, 0) 65%);
-  border-color: rgba(230, 140, 120, 0.3);
-  box-shadow: inset 0 0 8px rgba(30, 4, 2, 0.45), 0 3px 10px rgba(0, 0, 0, 0.35);
+    linear-gradient(180deg, rgba(240, 232, 210, 0.08) 0%, rgba(240, 232, 210, 0) 42%),
+    radial-gradient(110% 120% at 82% 100%, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0) 65%);
+  border-color: rgba(220, 200, 160, 0.2);
+  box-shadow: inset 0 1px 0 rgba(240, 232, 210, 0.12), inset 0 0 8px rgba(0, 0, 0, 0.3), 0 3px 10px rgba(0, 0, 0, 0.3);
 }
 
-/* Watercolor fill for progress bars. */
+/* Danger: berry red. */
+.wash-danger {
+  color: #faf4e6;
+  background-color: #b54a3d;
+  background-image:
+    linear-gradient(180deg, rgba(255, 210, 196, 0.22) 0%, rgba(255, 210, 196, 0) 45%),
+    radial-gradient(110% 120% at 85% 100%, rgba(80, 16, 10, 0.4), rgba(80, 16, 10, 0) 65%);
+  border-color: rgba(96, 26, 18, 0.6);
+  box-shadow: inset 0 0 8px rgba(80, 16, 10, 0.35), 0 3px 9px rgba(96, 40, 30, 0.22);
+}
+
+/* Honey-amber watercolor fill for progress bars. */
 .wash-progress {
-  background-image: linear-gradient(90deg, #c27424 0%, #e89b3c 45%, #f4c27a 100%);
-  box-shadow: 0 0 6px rgba(232, 155, 60, 0.45);
+  background-image: linear-gradient(90deg, #c97a34 0%, #d98a3c 55%, #e8a95a 100%);
+  box-shadow: 0 0 5px rgba(217, 138, 60, 0.35);
 }
 
-/* ---- Walnut bookshelf -------------------------------------------------------- */
+/* ---- Honey-oak bookshelf --------------------------------------------------------- */
 
-/* Back wall of each shelf: a dark wash with a little lantern light from above. */
+/* The alcove behind each row of books. */
 .shelf-back {
   position: relative;
   isolation: isolate;
   border-radius: 18px 22px 0 0 / 21px 17px 0 0;
-  background-color: #1b1612;
+  background-color: #eadcc0;
   background-image:
-    radial-gradient(70% 90% at 50% 0%, rgba(232, 155, 60, 0.08), rgba(232, 155, 60, 0) 70%),
-    linear-gradient(180deg, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.35) 100%);
-  box-shadow: inset 0 10px 24px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 228, 190, 0.05);
+    radial-gradient(70% 90% at 50% 0%, rgba(255, 244, 214, 0.55), rgba(255, 244, 214, 0) 70%),
+    radial-gradient(50% 70% at 10% 60%, rgba(143, 168, 128, 0.12), rgba(143, 168, 128, 0) 70%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0) 50%, rgba(110, 82, 52, 0.12) 100%);
+  box-shadow: inset 0 10px 22px rgba(110, 82, 52, 0.16), inset 0 0 0 1px rgba(110, 82, 52, 0.12);
+}
+:root[data-theme='twilight'] .shelf-back {
+  background-color: #1f271e;
+  background-image:
+    radial-gradient(70% 90% at 50% 0%, rgba(232, 155, 60, 0.07), rgba(232, 155, 60, 0) 70%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.32) 100%);
+  box-shadow: inset 0 10px 24px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 228, 190, 0.04);
 }
 .shelf-back::before {
   content: '';
@@ -165,52 +279,63 @@
   border-radius: inherit;
   background-image: var(--paper-grain, none);
   background-size: 256px 256px;
-  mix-blend-mode: soft-light;
-  opacity: 0.07;
+  mix-blend-mode: var(--grain-blend);
+  opacity: var(--grain-opacity);
   pointer-events: none;
 }
 
-/* The plank: a lit top surface the books stand on, a bevelled front edge, wood grain throughout. */
+/* The plank: sunlit honey-oak top surface, toasted-cedar bevelled front edge. */
 .shelf-plank {
   position: relative;
   height: 30px;
   margin: 0 -10px;
   border-radius: 3px 4px 7px 6px / 3px 3px 8px 7px;
-  background-color: #3a2919;
+  background-color: #9c6f3e;
   background-image:
+    /* light and shade: lit top surface, bright rounded nose, front face falling into shadow */
     linear-gradient(180deg,
-      /* top surface, lit from above and fading toward the back wall */
-      rgba(0, 0, 0, 0.35) 0px,
-      rgba(255, 214, 160, 0.1) 4px,
-      rgba(255, 214, 160, 0.2) 11px,
-      /* bevel: a bright rounded nose, then the front face */
-      rgba(255, 226, 180, 0.42) 12px,
-      rgba(255, 226, 180, 0.12) 14px,
+      rgba(90, 60, 30, 0.22) 0px,
+      rgba(255, 238, 200, 0.12) 5px,
+      rgba(255, 238, 200, 0.2) 11px,
+      rgba(255, 244, 214, 0.55) 12px,
+      rgba(255, 244, 214, 0.1) 14px,
       rgba(0, 0, 0, 0) 16px,
-      rgba(0, 0, 0, 0.12) 22px,
-      rgba(0, 0, 0, 0.5) 100%),
-    var(--wood-grain, linear-gradient(180deg, #5a3c24, #2b1f15));
-  background-size: 100% 100%, 512px 64px;
+      rgba(60, 36, 16, 0.1) 22px,
+      rgba(60, 36, 16, 0.32) 100%),
+    /* wood grain, multiplied into the colors below */
+    var(--wood-grain, none),
+    /* honey-oak top, toasted-cedar front */
+    linear-gradient(180deg, #c49660 0px, #c49660 12px, #9c6f3e 12px, #9c6f3e 100%);
+  background-size: 100% 100%, 512px 64px, 100% 100%;
+  background-blend-mode: normal, multiply, normal;
   box-shadow:
-    0 14px 20px rgba(0, 0, 0, 0.55),
-    0 3px 4px rgba(0, 0, 0, 0.45),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.55);
+    0 10px 16px rgba(74, 53, 32, 0.22),
+    0 2px 3px rgba(74, 53, 32, 0.25),
+    inset 0 -1px 0 rgba(60, 36, 16, 0.4);
 }
-/* Darker end grain at both ends of the plank. */
-.shelf-plank::before,
-.shelf-plank::after {
+:root[data-theme='twilight'] .shelf-plank {
+  box-shadow: 0 12px 18px rgba(0, 0, 0, 0.5), 0 3px 4px rgba(0, 0, 0, 0.45), inset 0 -1px 0 rgba(0, 0, 0, 0.5);
+}
+/* Twilight: the same oak in lantern light, a good deal darker. */
+:root[data-theme='twilight'] .shelf-plank::after {
   content: '';
   position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 10px;
-  background: linear-gradient(90deg, rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0));
+  inset: 0;
   border-radius: inherit;
+  background: rgba(16, 22, 15, 0.5);
+  pointer-events: none;
 }
-.shelf-plank::before { left: 0; }
-.shelf-plank::after { right: 0; transform: scaleX(-1); }
+/* Hand-drawn grain lines along the front edge. */
+.plank-ink {
+  position: absolute;
+  left: 2%;
+  right: 2%;
+  top: 14px;
+  height: 14px;
+  pointer-events: none;
+}
 
-/* A book standing on the plank, with a soft contact shadow where it touches. */
+/* A book standing on the plank, with a soft warm contact shadow where it touches. */
 .book-standing { position: relative; }
 .book-standing::after {
   content: '';
@@ -220,16 +345,19 @@
   bottom: -4px;
   height: 11px;
   z-index: -1;
-  background: radial-gradient(50% 50% at 50% 50%, rgba(0, 0, 0, 0.62), rgba(0, 0, 0, 0) 100%);
+  background: radial-gradient(50% 50% at 50% 50%, rgba(74, 46, 20, 0.5), rgba(74, 46, 20, 0) 100%);
   filter: blur(1.5px);
   pointer-events: none;
 }
+:root[data-theme='twilight'] .book-standing::after {
+  background: radial-gradient(50% 50% at 50% 50%, rgba(0, 0, 0, 0.62), rgba(0, 0, 0, 0) 100%);
+}
 
-/* ---- Flourishes -------------------------------------------------------------- */
+/* ---- Flourishes ------------------------------------------------------------------ */
 
 .firefly { animation: firefly-twinkle 3.4s ease-in-out infinite; }
 @keyframes firefly-twinkle {
-  0%, 100% { opacity: 0.55; }
+  0%, 100% { opacity: 0.6; }
   50% { opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {

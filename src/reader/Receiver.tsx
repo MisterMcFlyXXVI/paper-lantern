@@ -24,7 +24,7 @@ export function Receiver() {
   }, []);
 
   return (
-    <div className="fixed inset-0 grid place-items-center bg-black">
+    <div className="scope-dark fixed inset-0 grid place-items-center bg-[#181C18]">
       {images.length ? (
         <div className="relative flex aspect-video max-h-full w-full max-w-[calc(100dvh*16/9)] items-center justify-center overflow-hidden">
           <div className="flex h-full w-full items-center justify-center">

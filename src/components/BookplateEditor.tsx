@@ -104,7 +104,7 @@ export function BookplateEditor({ book, open, onClose, onSaved }: { book: Book; 
               onChange={(e) => setName(e.target.value)}
               maxLength={40}
               placeholder="e.g. Rosie"
-              className="tap w-full rounded-xl bg-black/30 px-3 font-serif text-lg italic text-parchment outline-none ring-amber/50 focus:ring-2"
+              className="tap w-full rounded-xl bg-inset px-3 font-serif text-lg italic text-parchment outline-none ring-amber/50 focus:ring-2"
             />
           </label>
           <label className="block">
@@ -115,7 +115,7 @@ export function BookplateEditor({ book, open, onClose, onSaved }: { book: Book; 
               maxLength={240}
               rows={3}
               placeholder="For bedtime adventures — Love, Grandma & Grandpa, Christmas 2026"
-              className="w-full resize-none rounded-xl bg-black/30 px-3 py-2 font-serif italic text-parchment outline-none ring-amber/50 focus:ring-2"
+              className="w-full resize-none rounded-xl bg-inset px-3 py-2 font-serif italic text-parchment outline-none ring-amber/50 focus:ring-2"
             />
           </label>
           <div>
@@ -139,7 +139,7 @@ export function BookplateEditor({ book, open, onClose, onSaved }: { book: Book; 
         </div>
         <div className="justify-self-center">
           <p className="mb-1 text-center text-xs text-parchment-dim">Preview</p>
-          <div className="w-40 overflow-hidden rounded-lg bg-black/30 shadow-lg sm:w-48" style={{ aspectRatio: '3 / 4' }}>
+          <div className="w-40 overflow-hidden rounded-lg bg-inset shadow-lg sm:w-48" style={{ aspectRatio: '3 / 4' }}>
             {preview && <img src={preview} alt="Bookplate preview" className="h-full w-full object-cover" />}
           </div>
         </div>

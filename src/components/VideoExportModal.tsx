@@ -168,7 +168,7 @@ export function VideoExportModal({ book, open, onClose }: { book: Book | null; o
               />
             </Field>
 
-            <div className="rounded-2xl bg-black/25 p-3" role="status">
+            <div className="rounded-2xl bg-inset p-3" role="status">
               <p className="font-serif text-lg text-parchment">
                 {plan ? <>Estimated video length: {formatDuration(plan.total)}</> : 'Working out the length…'}
               </p>
@@ -191,7 +191,7 @@ export function VideoExportModal({ book, open, onClose }: { book: Book | null; o
         )}
 
         {/* The live render shows here while it records. */}
-        <div ref={host} className={rendering ? 'overflow-hidden rounded-xl ring-1 ring-white/10' : 'hidden'} />
+        <div ref={host} className={rendering ? 'overflow-hidden rounded-xl ring-1 ring-line' : 'hidden'} />
 
         {rendering && (
           <div className="grid gap-2">
@@ -219,7 +219,7 @@ export function VideoExportModal({ book, open, onClose }: { book: Book | null; o
 
         {state.s === 'done' && (
           <>
-            <video src={state.url} controls playsInline className="w-full rounded-xl bg-black ring-1 ring-white/10" />
+            <video src={state.url} controls playsInline className="w-full rounded-xl bg-black ring-1 ring-line" />
             <p className="text-parchment-dim">
               {state.r.filename} · {formatDuration(state.r.duration)} · {state.r.height}p · {mb(state.r.blob.size)}
             </p>

@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
     <title>Paper Lantern</title>
     <meta name="description" content="A cozy offline reader, scanner and TV caster for illustrated children’s books." />
-    <meta name="theme-color" content="#141210" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#F3EBDA" />
+    <meta name="color-scheme" content="light dark" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -14,6 +14,14 @@
     <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
     <link rel="icon" type="image/png" sizes="64x64" href="/icons/favicon-64.png" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <script>
+      // Apply the saved interface theme before the first paint (see src/lib/theme.ts).
+      try {
+        var t = localStorage.getItem('pl-theme') === 'twilight' ? 'twilight' : 'sunlit';
+        document.documentElement.dataset.theme = t;
+        if (t === 'twilight') document.querySelector('meta[name="theme-color"]').setAttribute('content', '#1B221B');
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

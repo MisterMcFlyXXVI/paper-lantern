@@ -522,7 +522,7 @@ export function Reader({ bookId }: { bookId: string }) {
   const redrawKey = `${viewIx}|${xf.s.toFixed(3)}|${xf.x.toFixed(1)}|${xf.y.toFixed(1)}|${vp.w}x${vp.h}|${spread}`;
 
   return (
-    <div className="h-dvh-full relative overflow-hidden bg-espresso" onPointerMove={(e) => e.pointerType === 'mouse' && !theater && pokeHud()}>
+    <div className="scope-dark h-dvh-full relative overflow-hidden bg-espresso" onPointerMove={(e) => e.pointerType === 'mouse' && !theater && pokeHud()}>
       {/* Stage */}
       <div
         ref={stageRef}

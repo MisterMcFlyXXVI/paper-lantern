@@ -170,7 +170,7 @@ export function TheaterMode({
 
   return (
     <div
-      className="fixed inset-0 z-50 grid place-items-center bg-black"
+      className="scope-dark fixed inset-0 z-50 grid place-items-center bg-[#181C18]"
       style={{ touchAction: 'none', cursor: controls || spy ? 'auto' : 'none' }}
       onPointerMove={(e) => e.pointerType === 'mouse' && poke()}
       onPointerDown={(e) => {
@@ -187,7 +187,7 @@ export function TheaterMode({
         } else poke();
       }}
     >
-      <div className="relative overflow-hidden bg-[#0b0a09]" style={{ width: fw, height: fh }}>
+      <div className="relative overflow-hidden bg-[#181C18]" style={{ width: fw, height: fh }}>
         <div className="absolute inset-0 isolate">
             {slots.map((slot, i) => (
               <StaticPage

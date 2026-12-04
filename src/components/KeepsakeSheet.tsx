@@ -52,7 +52,7 @@ export function KeepsakeSheet({ book, open, onClose }: { book: Book | null; open
         {state?.s === 'error' && <p className="rounded-xl bg-red-900/40 p-3 text-red-100">{state.msg}</p>}
         {state?.s === 'ready' && (
           <>
-            <div className="rounded-2xl bg-black/25 p-3">
+            <div className="rounded-2xl bg-inset p-3">
               <p className="font-serif text-base text-parchment">{state.filename}</p>
               <p className="mt-0.5 text-parchment-dim">
                 {state.pages} page{state.pages === 1 ? '' : 's'} · {state.voices ? `${state.voices} recorded voice${state.voices === 1 ? '' : 's'}` : 'no recorded voices'}
@@ -87,7 +87,7 @@ export function KeepsakeSheet({ book, open, onClose }: { book: Book | null; open
           </>
         )}
 
-        <details className="rounded-2xl bg-black/20 p-3 text-parchment-dim">
+        <details className="rounded-2xl bg-inset p-3 text-parchment-dim">
           <summary className="cursor-pointer text-parchment">How does Grandma open it?</summary>
           <ol className="mt-2 list-decimal space-y-1 pl-5">
             <li>Send the file by AirDrop, Messages, email or a shared drive.</li>

@@ -327,7 +327,7 @@ export function Spyglass({
                   onClick={() => setMag(m)}
                   aria-pressed={mag === m}
                   aria-label={`${m}× magnification`}
-                  className={`tap w-11 rounded-full text-sm font-semibold ${mag === m ? 'wash-amber' : 'text-parchment'}`}
+                  className={`tap w-11 rounded-full text-sm font-semibold ${mag === m ? 'wash-primary' : 'text-parchment'}`}
                 >
                   {m}×
                 </button>

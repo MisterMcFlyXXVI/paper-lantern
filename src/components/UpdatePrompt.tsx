@@ -22,7 +22,7 @@ export function UpdatePrompt() {
       <div className="flex items-center gap-3 rounded-full border border-amber/30 bg-walnut/95 py-1 pl-4 pr-1 shadow-2xl backdrop-blur">
         <span className="text-sm text-parchment">{needRefresh ? 'A cosier version is ready.' : 'Ready to read offline ✦'}</span>
         {needRefresh && (
-          <button type="button" className="tap rounded-full bg-amber px-4 text-sm font-semibold text-espresso" onClick={() => updateServiceWorker(true)}>
+          <button type="button" className="tap wash-primary rounded-full px-4 text-sm font-semibold" onClick={() => updateServiceWorker(true)}>
             Update
           </button>
         )}
