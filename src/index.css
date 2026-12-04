@@ -82,7 +82,13 @@ input[type='range'] { accent-color: var(--color-amber); height: 44px; }
 .leaf { position: absolute; transform-style: preserve-3d; will-change: transform; animation-duration: var(--turn-ms); animation-timing-function: var(--turn-ease); animation-fill-mode: forwards; }
 .leaf-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; background: #2a241e; }
 .leaf-face img { width: 100%; height: 100%; display: block; }
-.leaf-back { transform: rotateY(180deg); }
+.leaf-face > * { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+/* Safari (iPhone/iPad) doesn't always hide the children of a face turned away
+   (the animated shade gets its own layer), and the two faces end up at the same
+   depth, so which one shows can depend on the turn's direction. Hide the children
+   too, and keep the back face 1px in front of the front face once the sheet has
+   turned over (translateZ after the flip points toward the viewer). */
+.leaf-back { transform: rotateY(180deg) translateZ(1px); }
 /* The only moving light: a soft darkening on the turning sheet itself as it stands
    up. Two keyframes on the same curve as the rotation, so it tracks the sheet's
    angle exactly and is zero whenever the sheet lies flat (front at the start,
