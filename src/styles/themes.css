@@ -1,178 +1,346 @@
 /*
- * The Great Green Room: a mid-century gouache-and-ink picture-book palette.
- * Saturated kelly-green walls, night-sky indigo windows (cards and sheets),
- * hearth-red and golden-yellow washes, ochre shelves, and bold fountain-pen ink
- * borders with an inner golden hairline, like a framed storybook plate.
+ * Picture-book rooms beyond Shire Meadow / Midnight Woods (storybook.css):
  *
- * Every rule skips the reader, TV view and camera (.scope-dark), which keep
- * their soft moss-charcoal backdrop in every theme.
+ *   The Great Green Room  ([data-theme='greenroom'])  mid-century gouache and ink
+ *   Circus McGurkus       ([data-theme='circus'])     vintage circus posters on newsprint
+ *
+ * Each room sets explicit card surface/ink pairs (--card-surface, --card-text),
+ * flat gouache buttons (no glossy highlights), and frames the Continue Reading
+ * card (.continue-card) and the shelves (.bookcase) as part of the room.
+ * Rules skip the reader, TV view and camera (.scope-dark), which stay dark.
  */
 
+/* =============================================================================
+   The Great Green Room
+   ============================================================================= */
+
 :root[data-theme='greenroom'] {
-  --color-espresso: #1c633b;
-  --color-walnut: #15223b;
-  --color-walnut-2: #1c2c4a;
-  --color-walnut-3: #26395c;
-  --color-parchment: #faf4e1;
-  --color-parchment-dim: #d9d3bb;
-  --color-amber: #f2b938;
-  --color-amber-soft: #f3be3b;
-  --color-moss: #c93e2b;
-  --color-moss-deep: #a52f1f;
-  --color-berry: #ef6a52;
-  --color-on-accent: #faf4e1;
+  --color-espresso: #1e5e3b;
+  --color-walnut: #17243e;
+  --color-walnut-2: #1d2d4b;
+  --color-walnut-3: #27395a;
+  --color-parchment: #f8f1dc;
+  --color-parchment-dim: #d8d1b8;
+  --color-amber: #ebb238;
+  --color-amber-soft: #e8ae34;
+  --color-moss: #c44332;
+  --color-moss-deep: #a3362a;
+  --color-berry: #ee6b55;
+  --color-on-accent: #f8f1dc;
   --color-inset: rgba(0, 0, 0, 0.22);
-  --color-hover: rgba(250, 244, 225, 0.1);
-  --color-track: rgba(250, 244, 225, 0.16);
-  --color-line: rgba(250, 244, 225, 0.16);
+  --color-hover: rgba(248, 241, 220, 0.1);
+  --color-track: rgba(248, 241, 220, 0.16);
+  --color-line: rgba(248, 241, 220, 0.16);
   --color-scrim: rgba(8, 14, 10, 0.55);
 
-  --ink: #faf4e1;
-  --gr-ink: #161412;
-  --gr-hairline: rgba(242, 185, 56, 0.35);
-  --ink-sepia: rgba(242, 185, 56, 0.35);
-  --ink-strong: rgba(242, 185, 56, 0.6);
-  --flourish-ink: rgba(250, 244, 225, 0.78);
-  --flourish-ink-fine: rgba(250, 244, 225, 0.45);
+  --gr-ink: #191714;
+  --gr-cream: #f6edd6;
+  --gr-red: #c44332;
+  --gr-gold: #e8ae34;
+  --gr-oak: #b8803a;
+  --gr-oak-dark: #8a5a22;
+
+  --card-surface: #17243e;
+  --card-text: #f8f1dc;
+  --card-text-dim: #cfc8b2;
+  --card-grain: var(--pigment-light, none);
+  --card-glaze: radial-gradient(90% 80% at 12% 0%, rgba(70, 100, 170, 0.28), rgba(70, 100, 170, 0) 62%);
+
+  --ink: #f8f1dc;
+  --ink-sepia: rgba(232, 174, 52, 0.35);
+  --ink-strong: rgba(232, 174, 52, 0.55);
+  --flourish-ink: rgba(248, 241, 220, 0.75);
+  --flourish-ink-fine: rgba(248, 241, 220, 0.42);
   --leaf-wash: rgba(120, 190, 120, 0.5);
-  --leaf-wash-2: rgba(242, 185, 56, 0.5);
-  --berry-wash: rgba(201, 62, 43, 0.75);
-  --glow: rgb(243, 190, 59);
+  --leaf-wash-2: rgba(232, 174, 52, 0.5);
+  --berry-wash: rgba(196, 67, 50, 0.75);
+  --glow: rgb(235, 178, 56);
   --card-shadow: 0 8px 22px rgba(6, 22, 12, 0.38), 0 2px 3px rgba(6, 22, 12, 0.3);
   --grain-blend: soft-light;
-  --grain-opacity: 0.12;
+  --grain-opacity: 0.14;
 }
 
-/* ---- Wall ---------------------------------------------------------------------- */
-
+/* The wall: velvety brushed gouache, a warm lamp glow, deeper green below. */
 :root[data-theme='greenroom'] .storybook-bg {
-  background-color: #1c633b;
+  background-color: #1e5e3b;
   background-image:
-    radial-gradient(120% 85% at 50% 0%, rgba(44, 132, 80, 0.55), rgba(44, 132, 80, 0) 65%),
-    radial-gradient(70% 50% at 85% 20%, rgba(243, 190, 59, 0.08), rgba(243, 190, 59, 0) 70%),
-    radial-gradient(130% 90% at 50% 110%, #124428 10%, rgba(18, 68, 40, 0) 70%);
+    radial-gradient(55% 38% at 82% 6%, rgba(42, 115, 73, 0.95), rgba(42, 115, 73, 0) 70%),
+    radial-gradient(45% 30% at 88% 4%, rgba(235, 178, 56, 0.1), rgba(235, 178, 56, 0) 70%),
+    radial-gradient(70% 40% at 10% 30%, rgba(42, 115, 73, 0.5), rgba(42, 115, 73, 0) 70%),
+    repeating-linear-gradient(97deg, rgba(22, 71, 44, 0) 0 38px, rgba(22, 71, 44, 0.16) 38px 41px, rgba(22, 71, 44, 0) 41px 83px),
+    radial-gradient(140% 70% at 50% 115%, #16472c 20%, rgba(22, 71, 44, 0) 75%),
+    var(--pigment, none);
+  background-size: auto, auto, auto, auto, auto, 256px 256px;
 }
 :root[data-theme='greenroom'] .status-beam { display: none; }
 
-/* The header is a framed band across the top of the wall. */
 :root[data-theme='greenroom'] .app-header {
-  background-color: rgba(22, 82, 48, 0.92);
+  background-color: rgba(26, 84, 52, 0.94);
   border-bottom: 2px solid var(--gr-ink);
-  box-shadow: inset 0 -4px 0 -2px var(--gr-hairline), 0 6px 14px rgba(6, 22, 12, 0.3);
+  box-shadow: inset 0 -4px 0 -2px rgba(232, 174, 52, 0.35), 0 6px 14px rgba(6, 22, 12, 0.3);
 }
 :root[data-theme='greenroom'] .app-header .ink-rule-line { display: none; }
 
-/* ---- Night-sky cards and sheets: bold ink frame, golden inner rule ----------------- */
-
-:root[data-theme='greenroom'] .paper-card:not(.scope-dark *)::before {
-  background-color: #15223b;
-  background-image:
-    radial-gradient(1.2px 1.2px at 12% 22%, rgba(243, 190, 59, 0.8), transparent),
-    radial-gradient(1px 1px at 74% 14%, rgba(250, 244, 225, 0.7), transparent),
-    radial-gradient(1.4px 1.4px at 88% 64%, rgba(243, 190, 59, 0.7), transparent),
-    radial-gradient(1px 1px at 38% 86%, rgba(250, 244, 225, 0.55), transparent),
-    radial-gradient(90% 70% at 15% 0%, rgba(70, 100, 170, 0.28), rgba(70, 100, 170, 0) 60%),
-    radial-gradient(80% 90% at 100% 100%, rgba(5, 10, 24, 0.45), rgba(5, 10, 24, 0) 70%),
-    var(--paper-tint, none);
-  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 256px 256px;
-  background-blend-mode: normal, normal, normal, normal, normal, normal, multiply;
-}
+/* Cards and sheets: a bold ink frame with a golden hairline inside it. */
 :root[data-theme='greenroom'] .paper-card:not(.scope-dark *)::after {
   border: 2px solid var(--gr-ink);
-  box-shadow: inset 0 0 0 2px var(--gr-hairline);
-}
-:root[data-theme='greenroom'] .paper-card.glow-frame:not(.scope-dark *)::after {
-  box-shadow: inset 0 0 0 2px rgba(242, 185, 56, 0.5), 0 0 18px rgba(243, 190, 59, 0.12);
-}
-:root[data-theme='greenroom'] .bookplate-rule:not(.scope-dark *) {
-  border-color: rgba(242, 185, 56, 0.32);
-  inset: 8px;
+  box-shadow: inset 0 0 0 2px rgba(232, 174, 52, 0.35);
 }
 
-/* ---- Gouache buttons --------------------------------------------------------------- */
+/* Flat gouache buttons: pigment texture, inked edges, no plastic shine. */
+:root[data-theme='greenroom'] :is(.wash-primary, .wash-accent, .wash-soft, .wash-danger):not(.scope-dark *) {
+  background-image: var(--pigment, none);
+  background-size: 256px 256px;
+  border: 2px solid var(--gr-ink);
+  box-shadow: 0 2px 0 rgba(10, 30, 16, 0.45);
+  text-shadow: none;
+}
+:root[data-theme='greenroom'] .wash-primary:not(.scope-dark *) { color: #f8f1dc; background-color: var(--gr-red); }
+:root[data-theme='greenroom'] .wash-accent:not(.scope-dark *) { color: var(--gr-ink); background-color: var(--gr-gold); }
+:root[data-theme='greenroom'] .wash-soft:not(.scope-dark *) { color: var(--gr-ink); background-color: var(--gr-cream); }
+:root[data-theme='greenroom'] .wash-danger:not(.scope-dark *) { color: #f8f1dc; background-color: #9e2f23; }
+:root[data-theme='greenroom'] .wash-progress { background-image: none; background-color: #ebb238; box-shadow: 0 0 6px rgba(235, 178, 56, 0.4); }
 
-/* Primary and active pills: hearth red with a bold ink outline. */
-:root[data-theme='greenroom'] .wash-primary:not(.scope-dark *) {
-  color: #fff6e4;
-  background-color: #c93e2b;
+/* Continue Reading: a bedroom window onto the night sky. */
+:root[data-theme='greenroom'] .continue-card {
+  border-radius: 5px;
+  border: 11px solid #6b4422;
+  border-top-color: #7a4f28;
+  border-bottom-color: #5a381b;
+  padding-left: 40px;
+  padding-right: 40px;
+  margin-bottom: 2.25rem;
+  background-image: linear-gradient(180deg, #1a2a48 0%, #17243e 55%, #141f35 100%);
+  box-shadow:
+    0 0 0 2px var(--gr-ink),
+    inset 0 0 0 2px var(--gr-ink),
+    inset 0 0 0 4px rgba(232, 174, 52, 0.28),
+    0 12px 24px rgba(6, 22, 12, 0.4);
+}
+:root[data-theme='greenroom'] .continue-card::after { display: none; }
+
+/* The bookcase built into the wall: crown molding, oak stiles, a plinth. */
+:root[data-theme='greenroom'] .bookcase {
+  position: relative;
+  margin: 46px 8px 0;
+  padding: 18px 12px 4px;
+  background-color: #174a2e;
   background-image:
-    radial-gradient(110% 90% at 26% 12%, rgba(255, 196, 150, 0.35), rgba(255, 196, 150, 0) 55%),
-    radial-gradient(90% 120% at 88% 96%, rgba(96, 18, 8, 0.45), rgba(96, 18, 8, 0) 62%),
-    linear-gradient(180deg, #d4492f 0%, #b9361f 100%);
-  border: 1.75px solid var(--gr-ink);
-  box-shadow: inset 0 0 0 1px rgba(255, 214, 170, 0.18), inset 0 0 9px rgba(80, 14, 6, 0.4), 0 3px 0 rgba(10, 30, 16, 0.45);
-  text-shadow: 0 1px 0 rgba(70, 12, 4, 0.45);
+    linear-gradient(180deg, rgba(6, 26, 14, 0.45), rgba(6, 26, 14, 0) 40px),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0) 0 46px, rgba(6, 26, 14, 0.18) 46px 48px);
+  border-left: 14px solid var(--gr-oak);
+  border-right: 14px solid var(--gr-oak);
+  box-shadow: -2px 0 0 var(--gr-ink), 2px 0 0 var(--gr-ink), inset 2px 0 0 var(--gr-ink), inset -2px 0 0 var(--gr-ink), 0 18px 30px rgba(6, 22, 12, 0.35);
 }
-/* Accent: bright golden-yellow gouache. */
-:root[data-theme='greenroom'] .wash-accent:not(.scope-dark *) {
-  color: #1d1408;
-  background-color: #f2b938;
+:root[data-theme='greenroom'] .bookcase::before {
+  content: '';
+  position: absolute;
+  left: -28px;
+  right: -28px;
+  top: -40px;
+  height: 40px;
+  border: 2px solid var(--gr-ink);
+  border-radius: 5px 5px 2px 2px;
   background-image:
-    radial-gradient(110% 90% at 26% 12%, rgba(255, 240, 180, 0.6), rgba(255, 240, 180, 0) 55%),
-    radial-gradient(90% 120% at 88% 96%, rgba(170, 100, 10, 0.4), rgba(170, 100, 10, 0) 62%),
-    linear-gradient(180deg, #f5c44c 0%, #e7a92a 100%);
-  border: 1.75px solid var(--gr-ink);
-  box-shadow: inset 0 0 8px rgba(150, 84, 8, 0.35), 0 3px 0 rgba(10, 30, 16, 0.45);
+    linear-gradient(180deg,
+      #e0ad55 0 7px, var(--gr-ink) 7px 8.5px,
+      #c18a3e 8.5px 12px, #8a5a22 12px 22px, #b8803a 22px 26px, var(--gr-ink) 26px 27.5px,
+      #d39d4a 27.5px 31px, var(--gr-ink) 31px 32.5px,
+      #a06a2c 32.5px 100%),
+    var(--wood-grain, none);
+  background-blend-mode: normal;
+  background-size: 100% 100%, 512px 64px;
+  box-shadow: 0 6px 10px rgba(6, 22, 12, 0.35);
 }
-/* Soft: a night-sky indigo chip with a cream label. */
-:root[data-theme='greenroom'] .wash-soft:not(.scope-dark *) {
-  color: #faf4e1;
-  background-color: #1a2a48;
-  background-image: linear-gradient(180deg, rgba(120, 150, 220, 0.16) 0%, rgba(120, 150, 220, 0) 50%);
-  border: 1.5px solid var(--gr-ink);
-  box-shadow: inset 0 0 0 1px rgba(242, 185, 56, 0.2), 0 2px 0 rgba(10, 30, 16, 0.4);
+:root[data-theme='greenroom'] .bookcase::after {
+  content: '';
+  position: absolute;
+  left: -20px;
+  right: -20px;
+  bottom: -16px;
+  height: 16px;
+  border: 2px solid var(--gr-ink);
+  border-radius: 2px 2px 4px 4px;
+  background: linear-gradient(180deg, #c18a3e 0 5px, #8a5a22 5px 100%);
 }
-:root[data-theme='greenroom'] .wash-danger:not(.scope-dark *) {
-  border: 1.75px solid var(--gr-ink);
+:root[data-theme='greenroom'] .bookcase .shelf-back {
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
 }
-:root[data-theme='greenroom'] .wash-progress {
-  background-image: linear-gradient(90deg, #e7a92a 0%, #f2b938 60%, #f7d070 100%);
-  box-shadow: 0 0 6px rgba(243, 190, 59, 0.45);
-}
-
-/* ---- Golden-ochre shelves on the green wall ---------------------------------------- */
-
-:root[data-theme='greenroom'] .shelf-back {
-  background-color: #175634;
-  background-image:
-    radial-gradient(70% 90% at 50% 0%, rgba(243, 190, 59, 0.1), rgba(243, 190, 59, 0) 70%),
-    linear-gradient(180deg, rgba(0, 0, 0, 0) 50%, rgba(6, 30, 16, 0.38) 100%);
-  box-shadow: inset 0 10px 22px rgba(6, 26, 14, 0.45), inset 0 0 0 2px var(--gr-ink), inset 0 0 0 4px rgba(242, 185, 56, 0.18);
-}
+:root[data-theme='greenroom'] .bookcase .shelf-back::before { display: none; }
 :root[data-theme='greenroom'] .shelf-plank {
-  background-color: #9a631e;
+  margin: 0 -12px;
+  background-color: var(--gr-oak-dark);
   background-image:
     linear-gradient(180deg,
       rgba(90, 50, 10, 0.25) 0px,
-      rgba(255, 236, 180, 0.14) 5px,
-      rgba(255, 236, 180, 0.22) 11px,
-      rgba(255, 240, 196, 0.55) 12px,
-      rgba(255, 240, 196, 0.1) 14px,
+      rgba(255, 236, 180, 0.18) 5px,
+      rgba(255, 236, 180, 0.26) 11px,
+      rgba(255, 240, 196, 0.6) 12px,
+      rgba(255, 240, 196, 0.12) 14px,
       rgba(0, 0, 0, 0) 16px,
-      rgba(60, 30, 6, 0.12) 22px,
-      rgba(60, 30, 6, 0.34) 100%),
+      rgba(60, 30, 6, 0.1) 22px,
+      rgba(60, 30, 6, 0.3) 100%),
     var(--wood-grain, none),
-    linear-gradient(180deg, #c98c36 0px, #c98c36 12px, #9a631e 12px, #9a631e 100%);
-  border: 2px solid var(--gr-ink);
-  box-shadow: 0 10px 16px rgba(6, 22, 12, 0.4), 0 2px 3px rgba(6, 22, 12, 0.35);
+    linear-gradient(180deg, #d09a48 0px, #d09a48 12px, #a46f2a 12px, #a46f2a 100%);
+  border-top: 2px solid var(--gr-ink);
+  border-bottom: 2px solid var(--gr-ink);
+  border-radius: 0;
+  box-shadow: 0 8px 12px rgba(6, 22, 12, 0.35);
 }
 :root[data-theme='greenroom'] .book-standing::after {
   background: radial-gradient(50% 50% at 50% 50%, rgba(4, 20, 10, 0.6), rgba(4, 20, 10, 0) 100%);
 }
 
-/* ---- Spot illustrations ---------------------------------------------------------- */
+/* =============================================================================
+   Circus McGurkus
+   ============================================================================= */
 
-.gr-sway { transform-origin: 50% 0%; animation: gr-sway 6s ease-in-out infinite; }
-@keyframes gr-sway {
-  0%, 100% { transform: rotate(-3deg) translateY(0); }
-  50% { transform: rotate(3deg) translateY(-2px); }
+:root[data-theme='circus'] {
+  --color-espresso: #faf0d7;
+  --color-walnut: #fffdf6;
+  --color-walnut-2: #f6ecd3;
+  --color-walnut-3: #eadcb8;
+  --color-parchment: #181512;
+  --color-parchment-dim: #4a4036;
+  --color-amber: #d63a2c;
+  --color-amber-soft: #f0b429;
+  --color-moss: #1b858f;
+  --color-moss-deep: #146a72;
+  --color-berry: #d63a2c;
+  --color-on-accent: #fffdf6;
+  --color-inset: rgba(24, 21, 18, 0.06);
+  --color-hover: rgba(24, 21, 18, 0.08);
+  --color-track: rgba(24, 21, 18, 0.14);
+  --color-line: rgba(24, 21, 18, 0.22);
+  --color-scrim: rgba(24, 21, 18, 0.42);
+
+  --cc-ink: #181512;
+  --cc-red: #d63a2c;
+  --cc-teal: #1b858f;
+  --cc-gold: #f0b429;
+  --cc-ivory: #fffdf6;
+
+  --card-surface: #fffdf6;
+  --card-text: #181512;
+  --card-text-dim: #4a4036;
+  --card-grain: none;
+  --card-glaze: linear-gradient(transparent, transparent);
+
+  --ink: #181512;
+  --ink-sepia: rgba(24, 21, 18, 0.9);
+  --ink-strong: #181512;
+  --flourish-ink: rgba(24, 21, 18, 0.85);
+  --flourish-ink-fine: rgba(24, 21, 18, 0.5);
+  --leaf-wash: rgba(27, 133, 143, 0.55);
+  --leaf-wash-2: rgba(240, 180, 41, 0.6);
+  --berry-wash: rgba(214, 58, 44, 0.7);
+  --glow: rgb(240, 180, 41);
+  --card-shadow: 4px 4px 0 #181512;
+  --grain-blend: multiply;
+  --grain-opacity: 0.07;
 }
-.gr-flicker { animation: gr-flicker 1.6s ease-in-out infinite; transform-origin: 50% 100%; }
-@keyframes gr-flicker {
-  0%, 100% { transform: scaleY(1); opacity: 0.95; }
-  40% { transform: scaleY(1.08) skewX(-2deg); opacity: 1; }
-  70% { transform: scaleY(0.94) skewX(2deg); opacity: 0.9; }
+
+/* Vanilla newsprint with a fine halftone. */
+:root[data-theme='circus'] .storybook-bg {
+  background-color: #faf0d7;
+  background-image:
+    radial-gradient(rgba(24, 21, 18, 0.075) 0.9px, rgba(24, 21, 18, 0) 1.3px),
+    radial-gradient(60% 40% at 90% 0%, rgba(240, 180, 41, 0.14), rgba(240, 180, 41, 0) 70%),
+    radial-gradient(60% 45% at 0% 100%, rgba(214, 58, 44, 0.07), rgba(214, 58, 44, 0) 70%);
+  background-size: 5px 5px, auto, auto;
+}
+:root[data-theme='circus'] .status-beam {
+  background-color: #b8301f;
+  background-image: repeating-linear-gradient(90deg, rgba(255, 253, 246, 0) 0 18px, rgba(255, 253, 246, 0.22) 18px 36px);
+}
+:root[data-theme='circus'] .app-header {
+  background-color: rgba(250, 240, 215, 0.95);
+  border-bottom: 2.5px solid var(--cc-ink);
+}
+:root[data-theme='circus'] .app-header .ink-rule-line { display: none; }
+
+/* Cards: crisp ivory, a bold uneven ink outline, an offset ink shadow. */
+:root[data-theme='circus'] .paper-card:not(.scope-dark *) {
+  border-radius: 10px 14px 11px 13px / 13px 10px 14px 11px;
+}
+:root[data-theme='circus'] .paper-card:not(.scope-dark *)::after {
+  border: 2.5px solid var(--cc-ink);
+}
+
+:root[data-theme='circus'] :is(.wash-primary, .wash-accent, .wash-soft, .wash-danger):not(.scope-dark *) {
+  background-image: var(--pigment, none);
+  background-size: 256px 256px;
+  border: 2px solid var(--cc-ink);
+  box-shadow: 2px 2px 0 var(--cc-ink);
+  text-shadow: none;
+  border-radius: 9px 12px 10px 11px / 11px 9px 12px 10px;
+}
+:root[data-theme='circus'] .wash-primary:not(.scope-dark *) { color: var(--cc-ivory); background-color: var(--cc-red); }
+:root[data-theme='circus'] .wash-accent:not(.scope-dark *) { color: var(--cc-ink); background-color: var(--cc-gold); }
+:root[data-theme='circus'] .wash-soft:not(.scope-dark *) { color: var(--cc-ink); background-color: var(--cc-ivory); }
+:root[data-theme='circus'] .wash-danger:not(.scope-dark *) { color: var(--cc-ivory); background-color: #a92b20; }
+:root[data-theme='circus'] .wash-progress { background-image: repeating-linear-gradient(135deg, #1b858f 0 6px, #22a0ab 6px 12px); box-shadow: none; }
+
+/* Continue Reading: the ringmaster's stage placard, between striped posts. */
+:root[data-theme='circus'] .continue-card {
+  margin-left: 14px;
+  margin-right: 14px;
+  padding-left: 22px;
+  padding-right: 22px;
+  margin-top: 1.75rem;
+  margin-bottom: 2rem;
+  box-shadow: 5px 5px 0 var(--cc-ink);
+}
+
+/* The shelves sit under the big top: an ivory booth with painted planks. */
+:root[data-theme='circus'] .bookcase {
+  position: relative;
+  margin-top: 74px;
+  padding: 18px 12px 6px;
+  background-color: #fff8e6;
+  background-image: repeating-linear-gradient(90deg, rgba(214, 58, 44, 0) 0 30px, rgba(214, 58, 44, 0.05) 30px 60px);
+  border: 2.5px solid var(--cc-ink);
+  border-top: none;
+  border-radius: 0 0 12px 14px;
+  box-shadow: 5px 5px 0 var(--cc-ink);
+}
+:root[data-theme='circus'] .bookcase .shelf-back {
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+:root[data-theme='circus'] .bookcase .shelf-back::before { display: none; }
+:root[data-theme='circus'] .shelf-plank {
+  margin: 0 -4px;
+  height: 26px;
+  background-color: var(--cc-red);
+  background-image:
+    linear-gradient(180deg, #f0b429 0 10px, var(--cc-ink) 10px 12px, rgba(0, 0, 0, 0) 12px),
+    repeating-linear-gradient(90deg, rgba(255, 253, 246, 0) 0 22px, rgba(255, 253, 246, 0.85) 22px 26px, rgba(255, 253, 246, 0) 26px 48px);
+  background-size: 100% 100%, 100% 100%;
+  border: 2px solid var(--cc-ink);
+  border-radius: 3px;
+  box-shadow: 3px 3px 0 var(--cc-ink);
+}
+:root[data-theme='circus'] .plank-ink { display: none; }
+:root[data-theme='circus'] .book-standing::after {
+  background: radial-gradient(50% 50% at 50% 50%, rgba(24, 21, 18, 0.45), rgba(24, 21, 18, 0) 100%);
+}
+
+/* ---- Theme art animation --------------------------------------------------------- */
+
+.pennant-wave { transform-origin: 50% 0%; animation: pennant-wave 3.2s ease-in-out infinite; }
+@keyframes pennant-wave {
+  0%, 100% { transform: skewX(0deg) rotate(0deg); }
+  50% { transform: skewX(-6deg) rotate(2deg); }
+}
+.moon-glow { animation: moon-glow 5s ease-in-out infinite; }
+@keyframes moon-glow {
+  0%, 100% { opacity: 0.75; }
+  50% { opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .gr-sway, .gr-flicker { animation: none; }
+  .pennant-wave, .moon-glow { animation: none; }
 }

@@ -12,11 +12,12 @@ import { ImportPdfDialog } from './ImportPdfDialog';
 import { AudioPanel } from '../audio/AudioPanel';
 import { useAudioState } from '../audio/engine';
 import { Button, IconButton, ProgressBar, Sheet, Toggle } from './ui';
-import { FernMushroomFlourish, InkRule, IvyFlourish, PlankInk, TitleFlourish } from './Flourishes';
-import { useTheme } from '../lib/theme';
+import { InkRule, PlankInk, TitleFlourish } from './Flourishes';
+import { useTheme, type Theme } from '../lib/theme';
 import { ThemePicker } from './ThemePicker';
 import { BooksReadModal, useBooksReadCount } from './BooksReadModal';
-import { Hearth, KittenMittens, MoonWindow, RedBalloon } from './GreenRoomArt';
+import { ShapedButton } from './ShapedButton';
+import { BookcaseFoot, BookcaseTop, ContinueDecor } from './ThemeFrames';
 import { IconBooksRead, IconCamera, IconCheck, IconFilm, IconGrid, IconHeart, IconMic, IconMoon, IconMore, IconMusic, IconPalette, IconPdf, IconPen, IconPlay, IconSettings, IconShare, IconTrash } from './Icons';
 
 type Filter = 'all' | 'favorites' | 'bedtime' | 'voice';
@@ -152,7 +153,6 @@ export function Bookshelf() {
     }
   };
   const theme = useTheme();
-  const greenRoom = theme === 'greenroom';
   const [themeOpen, setThemeOpen] = useState(false);
   const [readOpen, setReadOpen] = useState(false);
   const readCount = useBooksReadCount();
@@ -177,9 +177,7 @@ export function Bookshelf() {
             <div className="relative min-w-0 pb-2">
               <h1 className="font-serif text-2xl tracking-tight text-parchment">Paper Lantern</h1>
               <TitleFlourish className="absolute -bottom-1.5 left-0 h-[22px] w-[calc(100%+3.25rem)] max-w-[60vw]" />
-              {greenRoom && <RedBalloon className="absolute -right-6 -top-1 h-[34px] w-4" />}
             </div>
-            {greenRoom && <Hearth className="ml-8 hidden h-[44px] w-[56px] sm:block" />}
           </div>
           <IconButton label="Choose a theme" onClick={() => setThemeOpen(true)}>
             <IconPalette />
@@ -191,22 +189,17 @@ export function Bookshelf() {
             <IconSettings />
           </IconButton>
         </div>
-        <div className="px-safe mx-auto flex max-w-6xl gap-2 pb-3">
-          <Button variant="primary" icon={<IconPdf />} onClick={() => fileRef.current?.click()} disabled={importing} className="flex-1 sm:flex-none">
+        <div className="px-safe mx-auto flex max-w-6xl items-start gap-2.5 pb-4 pt-1 sm:gap-3">
+          <ShapedButton kind="import" fallback="primary" icon={<IconPdf size={20} />} onClick={() => fileRef.current?.click()} disabled={importing} className="flex-1 sm:flex-none">
             {importing ? 'Importing…' : 'Import'}
-          </Button>
-          <Button variant="accent" icon={<IconCamera />} onClick={() => navigate({ name: 'scanner' })} className="flex-1 sm:flex-none">
+          </ShapedButton>
+          <ShapedButton kind="scan" fallback="accent" icon={<IconCamera size={20} />} onClick={() => navigate({ name: 'scanner' })} className="flex-1 sm:flex-none">
             Scan Book
-          </Button>
-          <Button
-            icon={<IconBooksRead size={20} />}
-            onClick={() => setReadOpen(true)}
-            aria-label={`Books Read: ${readCount}`}
-            className="shrink-0 !px-3 sm:!px-4"
-          >
+          </ShapedButton>
+          <ShapedButton kind="booksRead" icon={<IconBooksRead size={20} />} onClick={() => setReadOpen(true)} aria-label={`Books Read: ${readCount}`} className="shrink-0">
             <span className="hidden sm:inline">Books Read ·</span>
-            <span className="font-semibold tabular-nums">{readCount}</span>
-          </Button>
+            <span className="tabular-nums">{readCount}</span>
+          </ShapedButton>
           <input
             ref={fileRef}
             type="file"
@@ -226,7 +219,7 @@ export function Bookshelf() {
       </header>
 
       <main className="px-safe mx-auto max-w-6xl pb-safe pt-4">
-        {resume && filter === 'all' && <ContinueCard book={resume} greenRoom={greenRoom} />}
+        {resume && filter === 'all' && <ContinueCard book={resume} theme={theme} />}
         {!!allBooks?.length && (
           <div className="paper-card mb-6 p-1.5">
           <div className="relative flex gap-2 overflow-x-auto p-0.5" role="radiogroup" aria-label="Show">
@@ -269,7 +262,10 @@ export function Bookshelf() {
             </p>
           </div>
         ) : (
-          shelves.map((row, i) => {
+          <>
+          <div className="bookcase">
+          <BookcaseTop theme={theme} />
+          {shelves.map((row, i) => {
             const cols = { gridTemplateColumns: `repeat(${perShelf}, minmax(0, 1fr))` };
             return (
               <section key={i} className="mb-9">
@@ -291,7 +287,10 @@ export function Bookshelf() {
                 </div>
               </section>
             );
-          })
+          })}
+          </div>
+          <BookcaseFoot theme={theme} />
+          </>
         )}
       </main>
 
@@ -376,24 +375,14 @@ export function Bookshelf() {
 }
 
 /** "Continue Reading" hero: the most recently opened book, one tap to resume. */
-function ContinueCard({ book, greenRoom }: { book: Book; greenRoom: boolean }) {
+function ContinueCard({ book, theme }: { book: Book; theme: Theme }) {
   const cover = useObjectURL(book.coverBlob);
   const progress = book.pageCount > 1 ? book.currentPage / (book.pageCount - 1) : 0;
   const open = () => navigate({ name: 'reader', bookId: book.id });
   return (
-    <section className="paper-card glow-frame mb-6 mt-4 flex items-center gap-4 p-3 pr-4 sm:p-4" aria-label="Continue reading">
+    <section className="continue-card paper-card glow-frame mb-6 mt-4 flex items-center gap-4 p-3 pr-4 sm:p-4" aria-label="Continue reading">
       <span className="bookplate-rule" aria-hidden="true" />
-      {greenRoom ? (
-        <>
-          <MoonWindow className="absolute -right-3 -top-9 z-10 h-[66px] w-[74px] sm:-top-11 sm:h-[84px] sm:w-[96px]" />
-          <KittenMittens className="absolute -bottom-2.5 right-2 z-10 h-[42px] w-[80px] sm:right-36 sm:h-[58px] sm:w-[110px]" />
-        </>
-      ) : (
-        <>
-          <IvyFlourish className="absolute -right-2 -top-6 h-[58px] w-[116px] sm:h-[68px] sm:w-[136px]" />
-          <FernMushroomFlourish className="absolute -bottom-1 right-24 hidden h-[44px] w-[80px] sm:block" />
-        </>
-      )}
+      <ContinueDecor theme={theme} />
       <div className="relative shrink-0">
         {/* amber watercolor bloom behind the cover, like lantern light */}
         <span aria-hidden="true" className="pointer-events-none absolute -inset-4 rounded-full bg-[radial-gradient(closest-side,rgba(217,138,60,0.26),rgba(217,138,60,0))] [filter:url(#wash-bleed)]" />
@@ -407,16 +396,16 @@ function ContinueCard({ book, greenRoom }: { book: Book; greenRoom: boolean }) {
         <h2 className="truncate font-serif text-xl text-parchment">{book.title}</h2>
         <p className="text-xs text-parchment-dim">Page {book.currentPage + 1} of {book.pageCount}</p>
         <ProgressBar value={progress} className="mt-2 max-w-xs" />
-        <div className="mt-2.5 sm:hidden">
-          <Button variant="primary" icon={<IconPlay size={16} />} onClick={open} className="!min-h-10">
+        <div className="mt-3 sm:hidden">
+          <ShapedButton kind="resume" fallback="primary" icon={<IconPlay size={16} />} onClick={open}>
             Resume
-          </Button>
+          </ShapedButton>
         </div>
       </div>
-      <div className="hidden shrink-0 sm:block">
-        <Button variant="primary" icon={<IconPlay size={18} />} onClick={open}>
+      <div className="relative hidden shrink-0 sm:block">
+        <ShapedButton kind="resume" fallback="primary" icon={<IconPlay size={18} />} onClick={open}>
           Resume
-        </Button>
+        </ShapedButton>
       </div>
     </section>
   );

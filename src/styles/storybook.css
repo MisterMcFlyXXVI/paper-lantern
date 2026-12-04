@@ -26,6 +26,13 @@
   --card-shadow: 0 6px 18px rgba(74, 53, 32, 0.1), 0 1px 2px rgba(74, 53, 32, 0.08);
   --grain-blend: multiply;
   --grain-opacity: 0.06;
+
+  /* Card surfaces always pair an explicit background with an explicit ink. */
+  --card-surface: #faf4e6;
+  --card-text: #2b2016;
+  --card-text-dim: #66523e;
+  --card-grain: var(--pigment, none);
+  --card-glaze: radial-gradient(90% 70% at 10% 0%, rgba(255, 252, 240, 0.55), rgba(255, 252, 240, 0) 60%);
 }
 :root[data-theme='twilight'],
 .scope-dark {
@@ -41,6 +48,12 @@
   --card-shadow: 0 10px 26px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 236, 200, 0.05);
   --grain-blend: soft-light;
   --grain-opacity: 0.07;
+
+  --card-surface: #262e24;
+  --card-text: #f1e8d6;
+  --card-text-dim: #b9b09a;
+  --card-grain: var(--pigment-light, none);
+  --card-glaze: radial-gradient(90% 70% at 10% 0%, rgba(255, 236, 200, 0.05), rgba(255, 236, 200, 0) 60%);
 }
 
 /* ---- Canvas ------------------------------------------------------------------ */
@@ -93,37 +106,34 @@
 }
 :root[data-theme='twilight'] .status-beam { display: none; }
 
-/* ---- Vellum cards: deckled watercolor paper, sepia-ink frame ------------------ */
+/* ---- Cards: a solid surface with its own ink, paper tooth laid over it --------- */
 
+/*
+ * The surface color sits on the card itself and the card re-points the text
+ * tokens at its own ink, so text on a card can never fall back to the wall's
+ * color (light text on a light card). The tooth is a see-through speck texture,
+ * so no blend modes or SVG filters are needed to draw the surface.
+ */
 .paper-card {
   position: relative;
   isolation: isolate;
   border-radius: var(--organic-radius);
   box-shadow: var(--card-shadow);
+  background-color: var(--card-surface);
+  color: var(--card-text);
+  --color-parchment: var(--card-text);
+  --color-parchment-dim: var(--card-text-dim);
+  --color-walnut: var(--card-surface);
 }
-/* The vellum itself, with paper tooth baked in, its edge gently deckled. */
 .paper-card::before {
   content: '';
   position: absolute;
   inset: 0;
   z-index: -1;
   border-radius: inherit;
-  background-color: var(--color-walnut);
-  background-image:
-    radial-gradient(90% 70% at 10% 0%, rgba(255, 252, 240, 0.5), rgba(255, 252, 240, 0) 60%),
-    radial-gradient(80% 90% at 100% 100%, rgba(196, 150, 96, 0.08), rgba(196, 150, 96, 0) 70%),
-    var(--paper-tint, none);
-  background-size: 100% 100%, 100% 100%, 256px 256px;
-  background-blend-mode: normal, normal, multiply;
-  filter: url(#deckle);
+  background-image: var(--card-glaze), var(--card-grain);
+  background-size: 100% 100%, 256px 256px;
   pointer-events: none;
-}
-:root[data-theme='twilight'] .paper-card::before,
-.scope-dark .paper-card::before {
-  background-image:
-    radial-gradient(90% 70% at 10% 0%, rgba(255, 236, 200, 0.05), rgba(255, 236, 200, 0) 60%),
-    radial-gradient(80% 90% at 100% 100%, rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0) 70%),
-    var(--paper-tint, none);
 }
 /* Hand-inked frame: only this border is displaced, never the card's text or art. */
 .paper-card::after,

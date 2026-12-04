@@ -5,7 +5,9 @@ import { useEffect } from 'react';
  * - generates the cold-press paper tooth and the oak wood-grain textures once,
  *   offscreen, and exposes them as CSS variables: --paper-grain (for blend-mode
  *   overlays), --paper-tint (the same tooth pre-faded to 6%, to multiply into a
- *   surface) and --wood-grain (light streaks, multiplied into wood colors);
+ *   surface) and --wood-grain (light streaks, multiplied into wood colors), plus
+ *   --pigment and --pigment-light: transparent textures of dark or light specks
+ *   that lie over any color without blend modes (safe on every browser);
  * - renders the hidden SVG filter definitions used by hand-inked frames
  *   (#ink-border), deckled paper edges (#deckle), watercolor spots
  *   (#wash-bleed) and glowing fireflies (#firefly-glow).
@@ -30,6 +32,20 @@ export function StorybookFilters() {
           <feDisplacementMap in="SourceGraphic" in2="noise" scale="7" xChannelSelector="R" yChannelSelector="G" result="bled" />
           <feGaussianBlur in="bled" stdDeviation="0.6" />
         </filter>
+        {/* Flat gouache: faint pigment mottling inside a painted shape (no shine). */}
+        <filter id="gouache" x="0" y="0" width="100%" height="100%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="7" result="noise" />
+          <feColorMatrix in="noise" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.42 0 0 0 -0.16" result="specks" />
+          <feComposite in="specks" in2="SourceGraphic" operator="in" result="pigment" />
+          <feTurbulence type="fractalNoise" baseFrequency="0.018" numOctaves="2" seed="21" result="wash" />
+          <feColorMatrix in="wash" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0.3 0 0 0 -0.12" result="bloom" />
+          <feComposite in="bloom" in2="SourceGraphic" operator="in" result="lighter" />
+          <feMerge>
+            <feMergeNode in="SourceGraphic" />
+            <feMergeNode in="lighter" />
+            <feMergeNode in="pigment" />
+          </feMerge>
+        </filter>
         <filter id="firefly-glow" x="-300%" y="-300%" width="700%" height="700%">
           <feGaussianBlur in="SourceGraphic" stdDeviation="2.4" result="blur" />
           <feMerge>
@@ -53,6 +69,8 @@ function installTextures() {
   void toURL(grain, 256, 256).then((u) => u && root.setProperty('--paper-grain', `url("${u}")`));
   void toURL(fade(grain, 0.06), 256, 256).then((u) => u && root.setProperty('--paper-tint', `url("${u}")`));
   void toURL(woodGrain(512, 64), 512, 64).then((u) => u && root.setProperty('--wood-grain', `url("${u}")`));
+  void toURL(specks(grain, 'dark'), 256, 256).then((u) => u && root.setProperty('--pigment', `url("${u}")`));
+  void toURL(specks(grain, 'light'), 256, 256).then((u) => u && root.setProperty('--pigment-light', `url("${u}")`));
 }
 
 /** Small seeded PRNG so the textures look the same on every launch. */
@@ -157,6 +175,19 @@ function fade(src: Uint8ClampedArray, amount: number) {
     const v = 255 * (1 - amount) + src[i] * amount;
     out[i] = out[i + 1] = out[i + 2] = v;
     out[i + 3] = 255;
+  }
+  return out;
+}
+
+/** The paper tooth as see-through specks: shadowed pits (dark) or lit bumps (light). */
+function specks(src: Uint8ClampedArray, kind: 'dark' | 'light') {
+  const out = new Uint8ClampedArray(src.length);
+  for (let i = 0; i < src.length; i += 4) {
+    const v = src[i];
+    const a = kind === 'dark' ? Math.max(0, (138 - v) / 138) : Math.max(0, (v - 118) / 137);
+    const c = kind === 'dark' ? 30 : 255;
+    out[i] = out[i + 1] = out[i + 2] = c;
+    out[i + 3] = Math.min(255, a * (kind === 'dark' ? 20 : 15));
   }
   return out;
 }
