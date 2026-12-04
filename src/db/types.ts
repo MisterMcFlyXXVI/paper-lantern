@@ -1,0 +1,75 @@
+export type SpreadMode = 'single' | 'spread' | 'auto';
+
+export interface FilterSettings {
+  enabled: boolean;
+  /** -1..1 — negative cools, positive warms after paper white-balance. */
+  warmth: number;
+  /** 0..1 — strength of paper white-balance neutralization. */
+  whiteBalance: number;
+  /** 0..1 — lift for dark spine creases / shadows. */
+  shadowLift: number;
+  /** 0..1 — specular glare compression. */
+  glare: number;
+  /** -1..1 — vibrance (saturation that protects already-saturated pigment). */
+  vibrance: number;
+  /** -1..1 — gentle S-curve contrast. */
+  contrast: number;
+  /** -1..1 — exposure. */
+  exposure: number;
+  /** Sampled paper colour used for white-balance, linear-ish 0..1 RGB. */
+  paperColor?: [number, number, number];
+}
+
+export interface Book {
+  id: string;
+  title: string;
+  author: string;
+  coverBlob: Blob;
+  aspectRatio: number;
+  pageCount: number;
+  currentPage: number;
+  spreadMode: SpreadMode;
+  createdAt: number;
+  isStarter: boolean;
+  source?: 'pdf' | 'scan' | 'starter' | 'zip';
+  /** In spread view, show page 0 alone (a cover). False when page 0 is the left half of a spread. */
+  coverSolo?: boolean;
+  updatedAt?: number;
+}
+
+export interface Page {
+  id: string;
+  bookId: string;
+  pageIndex: number;
+  imageBlob: Blob;
+  width: number;
+  height: number;
+  filterSettings: FilterSettings | null;
+}
+
+export interface ScanDraftPage {
+  id: string;
+  /** Original captured photo (full resolution). */
+  sourceBlob: Blob;
+  /** Normalised corner quad (0..1) in source image space: TL, TR, BR, BL. */
+  corners: [number, number][];
+  /** Rendered (warped) page used for the final book, if any. */
+  warpedBlob?: Blob;
+  width?: number;
+  height?: number;
+  filter: FilterSettings;
+  side?: 'left' | 'right';
+}
+
+export interface ScanDraft {
+  id: string;
+  title: string;
+  mode: 'single' | 'spread';
+  pages: ScanDraftPage[];
+  updatedAt: number;
+}
+
+export interface KV {
+  key: string;
+  value: unknown;
+}

@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="44%" r="52%">
+      <stop offset="0" stop-color="#FFC56B" stop-opacity=".55"/>
+      <stop offset=".45" stop-color="#E89B3C" stop-opacity=".18"/>
+      <stop offset="1" stop-color="#E89B3C" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="paper" cx="50%" cy="42%" r="60%">
+      <stop offset="0" stop-color="#FFE3A8"/>
+      <stop offset=".55" stop-color="#F2A846"/>
+      <stop offset="1" stop-color="#C46F22"/>
+    </radialGradient>
+    <linearGradient id="pageL" x1="0" x2="1">
+      <stop offset="0" stop-color="#E9DCC6"/>
+      <stop offset="1" stop-color="#FFF4E0"/>
+    </linearGradient>
+    <linearGradient id="pageR" x1="1" x2="0">
+      <stop offset="0" stop-color="#E9DCC6"/>
+      <stop offset="1" stop-color="#FFF4E0"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#141210"/>
+  <circle cx="256" cy="230" r="230" fill="url(#glow)"/>
+  <!-- open book -->
+  <path d="M256 392 C210 372 150 366 92 374 L92 300 C150 292 210 298 256 318 Z" fill="url(#pageL)"/>
+  <path d="M256 392 C302 372 362 366 420 374 L420 300 C362 292 302 298 256 318 Z" fill="url(#pageR)"/>
+  <path d="M256 318 L256 392" stroke="#B88A55" stroke-width="3"/>
+  <path d="M88 378 C150 368 210 376 256 398 C302 376 362 368 424 378 L424 392 C362 382 302 390 256 412 C210 390 150 382 88 392 Z" fill="#7A4A22"/>
+  <path d="M118 320 C160 314 200 318 236 330 M118 340 C160 334 200 338 236 350" stroke="#D6B98E" stroke-width="5" stroke-linecap="round" fill="none"/>
+  <circle cx="330" cy="334" r="16" fill="#E89B3C" opacity=".6"/>
+  <path d="M290 356 C310 336 330 346 350 334 C366 326 380 336 392 344" stroke="#9BB07A" stroke-width="6" stroke-linecap="round" fill="none"/>
+  <!-- lantern -->
+  <path d="M256 70 L256 98" stroke="#E89B3C" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="256" cy="64" r="10" fill="none" stroke="#E89B3C" stroke-width="7"/>
+  <rect x="220" y="96" width="72" height="18" rx="7" fill="#5A3A1E"/>
+  <path d="M206 116 C190 160 190 214 206 258 L306 258 C322 214 322 160 306 116 Z" fill="url(#paper)"/>
+  <path d="M232 118 C224 160 224 214 232 256 M280 118 C288 160 288 214 280 256 M256 116 L256 258" stroke="#B5621E" stroke-opacity=".45" stroke-width="4" fill="none"/>
+  <rect x="220" y="256" width="72" height="16" rx="7" fill="#5A3A1E"/>
+  <path d="M256 272 L256 292" stroke="#E89B3C" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="256" cy="296" r="6" fill="#E89B3C"/>
+</svg>
