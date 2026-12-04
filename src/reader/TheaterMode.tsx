@@ -6,7 +6,7 @@ import { useViewport } from '../lib/useViewport';
 import { Spyglass } from './Spyglass';
 import { CastHelp } from './CastHelp';
 import { PagesToggle } from './PagesToggle';
-import { IconBack, IconCast, IconClose, IconMoon, IconNext, IconPlay, IconSpyglass, IconStop } from '../components/Icons';
+import { IconBack, IconCast, IconClose, IconMoon, IconNext, IconPause, IconPlay, IconSpyglass, IconStop } from '../components/Icons';
 import { presentationActive, sendSpread, startPresentation, stopPresentation } from './presentation';
 
 export function requestFullscreen() {
@@ -55,6 +55,8 @@ export function TheaterMode({
   audioActive,
   narration,
   twoPages,
+  readAlong,
+  onSpyglass,
 }: {
   pages: Page[];
   urlFor: (p: Page) => string | null;
@@ -67,11 +69,17 @@ export function TheaterMode({
   audioActive: boolean;
   narration: { available: boolean; playing: boolean; toggle: () => void };
   twoPages: { on: boolean; set: (two: boolean) => void } | null;
+  readAlong?: { state: 'off' | 'playing' | 'paused'; toggle: () => void };
+  onSpyglass?: (open: boolean) => void;
 }) {
   const vp = useViewport();
   const [controls, setControls] = useState(true);
   const [drift, setDrift] = useState<Drift>('slow');
   const [spy, setSpy] = useState(false);
+  useEffect(() => {
+    onSpyglass?.(spy);
+    return () => onSpyglass?.(false);
+  }, [spy, onSpyglass]);
   const [help, setHelp] = useState(false);
   const [casting, setCasting] = useState(presentationActive());
   const [rotateHint, setRotateHint] = useState(false);
@@ -209,7 +217,19 @@ export function TheaterMode({
           <PillBtn label="Bedtime sounds" active={audioActive} onClick={onOpenAudio}>
             <IconMoon size={20} />
           </PillBtn>
-          {narration.available && (
+          {readAlong && (
+            <PillBtn
+              label={readAlong.state === 'playing' ? 'Pause Read-Along' : 'Start Read-Along'}
+              active={readAlong.state !== 'off'}
+              onClick={() => {
+                setSpy(false);
+                readAlong.toggle();
+              }}
+            >
+              {readAlong.state === 'playing' ? <IconPause size={18} /> : <IconPlay size={18} />}
+            </PillBtn>
+          )}
+          {narration.available && readAlong?.state !== 'playing' && (
             <PillBtn label={narration.playing ? 'Stop narration' : 'Play narration'} active={narration.playing} onClick={narration.toggle}>
               {narration.playing ? <IconStop size={18} /> : <IconPlay size={18} />}
             </PillBtn>

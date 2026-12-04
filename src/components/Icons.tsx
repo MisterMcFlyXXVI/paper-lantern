@@ -45,3 +45,13 @@ export const IconMic = (p: P) => (<svg {...base(p)}><rect x="9" y="3" width="6" 
 export const IconPlay = (p: P) => (<svg {...base(p)}><path d="M7 5.5v13l11-6.5z" fill="currentColor" /></svg>);
 export const IconStop = (p: P) => (<svg {...base(p)}><rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="currentColor" /></svg>);
 export const IconHelp = (p: P) => (<svg {...base(p)}><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7M12 17h.01" /></svg>);
+export const IconHeart = (p: P & { filled?: boolean }) => {
+  const { filled, ...rest } = p;
+  return (<svg {...base(rest)}><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill={filled ? 'currentColor' : 'none'} /></svg>);
+};
+export const IconGrip = (p: P) => (<svg {...base(p)}><circle cx="9" cy="6" r="1.2" fill="currentColor" /><circle cx="15" cy="6" r="1.2" fill="currentColor" /><circle cx="9" cy="12" r="1.2" fill="currentColor" /><circle cx="15" cy="12" r="1.2" fill="currentColor" /><circle cx="9" cy="18" r="1.2" fill="currentColor" /><circle cx="15" cy="18" r="1.2" fill="currentColor" /></svg>);
+export const IconGrid = (p: P) => (<svg {...base(p)}><rect x="4" y="4" width="6.5" height="7" rx="1" /><rect x="13.5" y="4" width="6.5" height="7" rx="1" /><rect x="4" y="13.5" width="6.5" height="7" rx="1" /><rect x="13.5" y="13.5" width="6.5" height="7" rx="1" /></svg>);
+export const IconShare = (p: P) => (<svg {...base(p)}><path d="M12 15V4M8 8l4-4 4 4" /><path d="M6 11v8.5h12V11" /></svg>);
+export const IconPen = (p: P) => (<svg {...base(p)}><path d="M4 20l1.2-4.4L15.6 5.2a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L8.4 18.8z" /><path d="M13.5 7.3l3.2 3.2" /></svg>);
+export const IconPause = (p: P) => (<svg {...base(p)}><path d="M8 5v14M16 5v14" /></svg>);
+export const IconSunset = (p: P) => (<svg {...base(p)}><path d="M4 18h16M7 14.5a5 5 0 0 1 10 0M12 4v3M4.9 8.4l1.8 1.4M19.1 8.4l-1.8 1.4" /></svg>);

@@ -8,6 +8,10 @@ import { useViewport } from '../lib/useViewport';
 import { clamp } from '../lib/image';
 import { buildViews, hasPairs, layoutView, wantsTwoPages, viewIndexForPage, type Slot } from './layout';
 import { PagesToggle } from './PagesToggle';
+import { ReaderMenu } from './ReaderMenu';
+import { WindDownOverlay, useWindDown } from './windDown';
+import { BookplateEditor } from '../components/BookplateEditor';
+import { KeepsakeSheet } from '../components/KeepsakeSheet';
 import { PageTurnLayer, SpineCrease, StaticPage, TURN_MS, type Turn } from './PageTurn';
 import { NarrationPanel } from './NarrationPanel';
 import { playNarration, stopNarration, useNarrationState } from '../audio/voice';
@@ -17,7 +21,7 @@ import { TheaterMode, requestFullscreen, exitFullscreen } from './TheaterMode';
 import { AudioPanel } from '../audio/AudioPanel';
 import { useAudioState } from '../audio/engine';
 import { IconButton } from '../components/ui';
-import { IconBack, IconFullscreen, IconMic, IconMoon, IconNext, IconPlay, IconShift, IconSpread, IconSpyglass, IconStop, IconTV } from '../components/Icons';
+import { IconBack, IconFullscreen, IconMic, IconMoon, IconMore, IconNext, IconPause, IconPlay, IconShift, IconSunset, IconSpread, IconSpyglass, IconStop, IconTV } from '../components/Icons';
 
 const HUD_TIMEOUT = 3000;
 const MAX_ZOOM = 5;
@@ -47,19 +51,34 @@ export function Reader({ bookId }: { bookId: string }) {
   const narration = useNarrationState();
   const voiceList = useLiveQuery(() => getVoiceOvers(bookId), [bookId]);
   const voices = useMemo(() => new Map<number, VoiceOver>((voiceList ?? []).map((v) => [v.pageIndex, v])), [voiceList]);
+  const showHintRef = useRef<(msg: string) => void>(() => {});
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [plateOpen, setPlateOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const wind = useWindDown();
+  // Read-Along: hands-free page turning (voice, then 1.2s, then the next page).
+  type ReadAlong = 'off' | 'playing' | 'paused';
+  const [readAlong, setReadAlong] = useState<ReadAlong>('off');
+  const [dwellSec, setDwellSec] = useState<10 | 15 | 20>(15);
+  const [dwellRun, setDwellRun] = useState<{ id: number; ms: number } | null>(null);
+  const [theaterSpy, setTheaterSpy] = useState(false);
+  useEffect(() => {
+    void kvGet<10 | 15 | 20>('readAlongDwell', 15).then(setDwellSec);
+  }, []);
 
   useEffect(() => {
     void kvGet('narrationAutoplay', false).then(setAutoPlay);
     return () => stopNarration();
   }, []);
 
+  const [pagesRev, setPagesRev] = useState(0);
   useEffect(() => {
     let alive = true;
     getPages(bookId).then((p) => alive && setPages(p));
     return () => {
       alive = false;
     };
-  }, [bookId]);
+  }, [bookId, pagesRev]);
 
   // ---- spread / view model ------------------------------------------------
   const mode: SpreadMode = book?.spreadMode ?? 'auto';
@@ -88,7 +107,7 @@ export function Reader({ bookId }: { bookId: string }) {
   const persistProgress = useCallback(() => {
     window.clearTimeout(saveT.current);
     if (!initialised.current) return;
-    return db.books.update(bookId, { currentPage: pageRef.current, updatedAt: Date.now() }).then(() => {});
+    return db.books.update(bookId, { currentPage: pageRef.current, updatedAt: Date.now(), lastReadAt: Date.now() }).then(() => {});
   }, [bookId]);
 
   useEffect(() => {
@@ -142,7 +161,10 @@ export function Reader({ bookId }: { bookId: string }) {
   const slotsFor = useCallback(
     (ix: number): Slot[] => {
       const vpages = (views[ix] ?? []).map((i) => pages?.[i]).filter(Boolean) as Page[];
-      return layoutView(vpages, spread, ix === 0 && coverSolo, pages?.length ?? 0, stageW, stageH, pad);
+      // The cover is the first real page (a bookplate may come before it).
+      const coverIx = pages?.findIndex((p) => p.kind !== 'bookplate') ?? 0;
+      const isCover = coverSolo && vpages.length === 1 && vpages[0].pageIndex === coverIx;
+      return layoutView(vpages, spread, isCover, pages?.length ?? 0, stageW, stageH, pad);
     },
     [views, pages, spread, coverSolo, stageW, stageH, pad],
   );
@@ -160,6 +182,10 @@ export function Reader({ bookId }: { bookId: string }) {
     setViewIx(to);
   };
   useEffect(() => () => window.clearTimeout(turnT.current), []);
+  const goRef = useRef(go);
+  goRef.current = go;
+  const turnedAt = useRef(0);
+  turnedAt.current = turn ? turn.id : turnedAt.current;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -175,6 +201,7 @@ export function Reader({ bookId }: { bookId: string }) {
         else if (narrateOpen) setNarrateOpen(false);
         else if (theater) setTheater(false);
       } else if (e.key === 't') setTheater((t) => !t);
+      else if (e.key === 'r') toggleReadAlongRef.current();
       else if (e.key === '1' || e.key === '2') setTwoRef.current(e.key === '2');
       else if (e.key === 'm') setSpyglass((s) => !s);
       if (!theater) pokeHud();
@@ -204,12 +231,82 @@ export function Reader({ bookId }: { bookId: string }) {
   // Stop on page change; optionally auto-play the new page's narration after the turn lands.
   const clipKey = viewClips.map((c) => c.pageIndex).join(',');
   useEffect(() => {
+    if (readAlongRef.current !== 'off') return; // Read-Along drives narration itself
     stopNarration();
     if (!autoPlay || narrateOpen || !viewClips.length) return;
     const t = window.setTimeout(() => void playNarration(viewClips), TURN_MS + 120);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [viewIx, clipKey, autoPlay]);
+
+  // ---- Read-Along: hands-free auto-advance ------------------------------------
+  const readAlongRef = useRef(readAlong);
+  readAlongRef.current = readAlong;
+  const pauseReadAlong = useCallback((why?: string) => {
+    if (readAlongRef.current !== 'playing') return;
+    setReadAlong('paused');
+    stopNarration();
+    if (why) showHintRef.current(why);
+  }, []);
+  const toggleReadAlong = () => {
+    if (readAlong === 'playing') pauseReadAlong();
+    else {
+      setSpyglass(false);
+      setNarrateOpen(false);
+      setXf({ s: 1, x: 0, y: 0 });
+      setReadAlong('playing');
+    }
+    pokeHud();
+  };
+  const toggleReadAlongRef = useRef(toggleReadAlong);
+  toggleReadAlongRef.current = toggleReadAlong;
+  const atEnd = viewIx >= views.length - 1;
+  useEffect(() => {
+    if (readAlong !== 'playing' || !pages) return;
+    let cancelled = false;
+    let timer = 0;
+    const advance = () => {
+      if (cancelled) return;
+      if (atEnd) {
+        setReadAlong('off');
+        showHintRef.current('The end — sweet dreams');
+        return;
+      }
+      goRef.current(1);
+    };
+    const dwell = () => {
+      const ms = dwellSec * 1000;
+      setDwellRun({ id: Date.now(), ms });
+      timer = window.setTimeout(advance, ms);
+    };
+    // Let a page-turn animation land before speaking.
+    const settle = Date.now() - turnedAt.current < TURN_MS + 100 ? TURN_MS + 150 : 250;
+    const start = window.setTimeout(async () => {
+      if (cancelled) return;
+      if (!viewClips.length) return dwell();
+      setDwellRun(null);
+      const end = await playNarration(viewClips);
+      if (cancelled) return;
+      if (end === 'ended') timer = window.setTimeout(advance, 1200);
+      else if (end === 'error') dwell(); // playback blocked: fall back to the page timer
+    }, settle);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(start);
+      window.clearTimeout(timer);
+      setDwellRun(null);
+      stopNarration();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [readAlong, viewIx, clipKey, dwellSec, !!pages]);
+
+  // Looking closely or recording pauses the hands-free mode.
+  useEffect(() => {
+    if (spyglass || theaterSpy) pauseReadAlong('Read-Along paused while the Spyglass is out');
+  }, [spyglass, theaterSpy, pauseReadAlong]);
+  useEffect(() => {
+    if (narrateOpen) pauseReadAlong();
+  }, [narrateOpen, pauseReadAlong]);
 
   // ---- gestures: swipe, tap-edges, double-tap zoom, pinch & pan --------------
   const ptrs = useRef(new Map<number, { x: number; y: number }>());
@@ -238,6 +335,8 @@ export function Reader({ bookId }: { bookId: string }) {
 
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (spyglass) return;
+    // Touching or panning the page takes back control from Read-Along.
+    pauseReadAlong('Read-Along paused — tap ▶ to carry on');
     e.currentTarget.setPointerCapture(e.pointerId);
     ptrs.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const st = g.current;
@@ -364,6 +463,7 @@ export function Reader({ bookId }: { bookId: string }) {
     hintT.current = window.setTimeout(() => setHint(null), 2600);
   };
   useEffect(() => () => window.clearTimeout(hintT.current), []);
+  showHintRef.current = showHint;
   const setTwoPages = (two: boolean) => {
     setTurn(null);
     if (!landscape) {
@@ -458,7 +558,7 @@ export function Reader({ bookId }: { bookId: string }) {
             <IconBack />
           </IconButton>
           <div className="min-w-0 flex-1 px-1">
-            <h1 className="truncate font-serif text-lg text-parchment">{book?.title}</h1>
+            <h1 className={`truncate font-serif text-lg text-parchment ${vp.w < 400 ? 'sr-only' : ''}`}>{book?.title}</h1>
           </div>
           {landscape && pages && pages.length > 1 ? (
             <>
@@ -488,12 +588,24 @@ export function Reader({ bookId }: { bookId: string }) {
           <IconButton label="Theater / TV view" onClick={() => { setSpyglass(false); setNarrateOpen(false); setTheater(true); }}>
             <IconTV />
           </IconButton>
+          {vp.w >= 480 && (
+            <IconButton
+              label={wind.minutes ? `Bedtime wind-down: ${wind.minutes} min` : 'Bedtime wind-down'}
+              active={wind.minutes > 0}
+              onClick={() => setMenuOpen(true)}
+            >
+              <IconSunset />
+            </IconButton>
+          )}
           <IconButton
             label="Fullscreen"
             className="hidden sm:grid"
             onClick={() => (document.fullscreenElement ? exitFullscreen() : requestFullscreen())}
           >
             <IconFullscreen />
+          </IconButton>
+          <IconButton label="More reading options" active={menuOpen} onClick={() => setMenuOpen(true)}>
+            <IconMore />
           </IconButton>
         </div>
       </div>
@@ -507,6 +619,14 @@ export function Reader({ bookId }: { bookId: string }) {
         <div className="px-safe flex items-center gap-2 py-2">
           <IconButton label="Previous page" disabled={!canPrev} onClick={() => { go(-1); pokeHud(); }} className="bg-black/30">
             <IconBack />
+          </IconButton>
+          <IconButton
+            label={readAlong === 'playing' ? 'Pause Read-Along' : readAlong === 'paused' ? 'Resume Read-Along' : 'Start Read-Along (pages turn by themselves)'}
+            active={readAlong !== 'off'}
+            onClick={toggleReadAlong}
+            className="bg-black/30"
+          >
+            {readAlong === 'playing' ? <IconPause /> : <IconPlay />}
           </IconButton>
           <input
             aria-label="Page"
@@ -527,7 +647,7 @@ export function Reader({ bookId }: { bookId: string }) {
       </div>
 
       {/* Warm "Play Narration" pill when this page has a parent's recording */}
-      {!theater && !narrateOpen && viewClips.length > 0 && (hud || narration.playing) && (
+      {!theater && !narrateOpen && readAlong === 'off' && viewClips.length > 0 && (hud || narration.playing) && (
         <div className="pointer-events-none fixed inset-x-0 z-30 flex justify-center" style={{ bottom: 'calc(max(env(safe-area-inset-bottom), 0.5rem) + 68px)' }}>
           <button
             type="button"
@@ -567,8 +687,58 @@ export function Reader({ bookId }: { bookId: string }) {
           audioActive={playing}
           narration={{ available: viewClips.length > 0, playing: narration.playing, toggle: toggleNarration }}
           twoPages={landscape && (pages?.length ?? 0) > 1 ? { on: spread, set: setTwoPages } : null}
+          readAlong={{ state: readAlong, toggle: toggleReadAlong }}
+          onSpyglass={setTheaterSpy}
         />
       )}
+
+      {/* Read-Along dwell timer: a quiet amber hairline creeping along the bottom edge */}
+      {dwellRun && readAlong === 'playing' && (
+        <div className="pointer-events-none fixed inset-x-0 bottom-0 h-[2px]" style={{ zIndex: 65 }} aria-hidden>
+          <div
+            key={dwellRun.id}
+            className="h-full bg-amber/80 shadow-[0_0_6px_rgba(232,155,60,0.7)]"
+            style={{ animation: `pl-dwell ${dwellRun.ms}ms linear forwards` }}
+            data-testid="dwell-hairline"
+          />
+        </div>
+      )}
+
+      <ReaderMenu
+        open={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        wind={wind}
+        readAlong={readAlong}
+        onToggleReadAlong={toggleReadAlong}
+        dwell={dwellSec}
+        onDwell={(d) => {
+          setDwellSec(d);
+          void kvSet('readAlongDwell', d);
+        }}
+        hasBookplate={!!book?.bookplate}
+        onEditPages={() => navigate({ name: 'pages', bookId })}
+        onBookplate={() => {
+          setMenuOpen(false);
+          setPlateOpen(true);
+        }}
+        onShare={() => {
+          setMenuOpen(false);
+          setShareOpen(true);
+        }}
+      />
+      {book && (
+        <BookplateEditor
+          book={book}
+          open={plateOpen}
+          onClose={() => setPlateOpen(false)}
+          onSaved={(msg) => {
+            setPagesRev((r) => r + 1);
+            showHint(msg);
+          }}
+        />
+      )}
+      <KeepsakeSheet book={book ?? null} open={shareOpen} onClose={() => setShareOpen(false)} />
+      <WindDownOverlay />
 
       {hint && (
         <div className="pointer-events-none fixed inset-x-0 top-1/2 z-50 flex -translate-y-1/2 justify-center px-6" role="status">

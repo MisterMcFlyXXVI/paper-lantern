@@ -1,6 +1,6 @@
 import type { Page } from '../db/types';
 
-type PageShape = Pick<Page, 'width' | 'height'> & { half?: Page['half'] };
+type PageShape = Pick<Page, 'width' | 'height'> & { half?: Page['half']; kind?: Page['kind'] };
 
 /** A page that is already a full two-page spread (a wide scan or PDF page). */
 export const WIDE_PAGE = 1.4;
@@ -21,7 +21,8 @@ export function buildViews(pages: PageShape[], spread: boolean, coverSolo = true
   let firstRun = true;
   let i = 0;
   while (i < n) {
-    if (isWide(pages[i])) {
+    // Full spreads and the bookplate stand alone (and don't shift the cover pairing).
+    if (isWide(pages[i]) || pages[i].kind === 'bookplate') {
       views.push([i++]);
       continue;
     }
@@ -31,7 +32,7 @@ export function buildViews(pages: PageShape[], spread: boolean, coverSolo = true
       continue;
     }
     let j = i;
-    while (j < n && !isWide(pages[j]) && !isPair(j)) j++;
+    while (j < n && !isWide(pages[j]) && !isPair(j) && pages[j].kind !== 'bookplate') j++;
     let k = i;
     if (firstRun && coverSolo) views.push([k++]);
     for (; k < j; k += 2) views.push(k + 1 < j ? [k, k + 1] : [k]);
@@ -127,7 +128,7 @@ export function layoutView(
     return [{ page: p, box, side: 'center' }];
   }
   const [l, r] = fitRow([p, p], w, h, pad);
-  const right = p.half ? p.half === 'right' : isCoverView;
+  const right = p.half ? p.half === 'right' : isCoverView || p.kind === 'bookplate';
   return right ? [{ page: p, box: r, side: 'right' }] : [{ page: p, box: l, side: 'left' }];
 }
 

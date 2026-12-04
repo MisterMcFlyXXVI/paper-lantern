@@ -1,5 +1,7 @@
-import { useMemo, useState } from 'react';
-import { saveBook, uid, requestPersistence } from '../db/db';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { db, saveBook, uid, requestPersistence } from '../db/db';
+import { replacePageImage } from '../db/pages';
+import { useLiveQuery } from 'dexie-react-hooks';
 import type { Book, FilterSettings, Page, ScanDraftPage } from '../db/types';
 import { navigate } from '../lib/router';
 import { canvasToBlob, makeThumbnail, releaseCanvas } from '../lib/image';
@@ -10,9 +12,9 @@ import { CornerCropper } from './CornerCropper';
 import { ColorStudio } from './ColorStudio';
 import { splitSpread, warpPhoto } from './warp';
 import { DEFAULT_FILTER, bakeGraded } from '../webgl/grader';
-import { estimateGutterX, estimatePaperColor } from '../webgl/analyze';
+import { estimateBorderPaper, estimateGutterX, estimatePaperColor, matchExposures } from '../webgl/analyze';
 import { Button, IconButton, ProgressBar, Segmented } from '../components/ui';
-import { IconBack, IconCamera, IconCheck, IconTrash } from '../components/Icons';
+import { IconBack, IconCamera, IconCheck, IconSun, IconTrash } from '../components/Icons';
 
 type Step = 'capture' | 'edit' | 'save';
 
@@ -31,8 +33,13 @@ function Thumb({ page, active, index, onClick }: { page: ScanDraftPage; active: 
   );
 }
 
-export function Scanner() {
-  const { draft, loaded, update, discard } = useScanDraft();
+/** Whole-book scanning, or (with `target`) re-shooting one page of an existing book. */
+export function Scanner({ target }: { target?: { bookId: string; pageId: string } }) {
+  const { draft, loaded, update, discard } = useScanDraft(target ? 'replace' : 'current');
+  const targetIndex = useLiveQuery(
+    async () => (target ? ((await db.pages.get(target.pageId))?.pageIndex ?? -1) : -1),
+    [target?.pageId],
+  );
   const [step, setStep] = useState<Step | null>(null);
   const [sel, setSel] = useState(0);
   const [tool, setTool] = useState<'crop' | 'color'>('crop');
@@ -44,12 +51,32 @@ export function Scanner() {
   const current = pages[Math.min(sel, pages.length - 1)];
   const lastThumb = useObjectURL(pages[pages.length - 1]?.sourceBlob);
   const effectiveStep: Step = step ?? (pages.length ? 'edit' : 'capture');
-  const spread = draft?.mode === 'spread';
+  const spread = !target && draft?.mode === 'spread';
+  // A re-scan always starts fresh (an old attempt may belong to another page).
+  const [lighting, setLighting] = useState<{ busy: boolean; undo: Record<string, FilterSettings> | null; msg: string | null }>({ busy: false, undo: null, msg: null });
+  const lightingT = useRef(0);
+  useEffect(() => () => window.clearTimeout(lightingT.current), []);
+  const fresh = useRef(false);
+  useEffect(() => {
+    if (target && loaded && !fresh.current) {
+      fresh.current = true;
+      void discard();
+    }
+  }, [target, loaded, discard]);
+  const exit = () => (target ? navigate({ name: 'pages', bookId: target.bookId }, true) : navigate({ name: 'shelf' }));
 
   if (!loaded || !draft) return <div className="grid h-dvh-full place-items-center text-parchment-dim">Preparing the scanner…</div>;
 
   const addCaptures = (caps: Captured[]) => {
     const lastFilter = pages[pages.length - 1]?.filter;
+    if (target) {
+      // Re-scan: one page only — the newest shot replaces any earlier attempt.
+      const c = caps[caps.length - 1];
+      update((d) => ({ ...d, mode: 'single', pages: [{ id: uid(), sourceBlob: c.blob, corners: c.corners, filter: { ...DEFAULT_FILTER } }] }));
+      setSel(0);
+      setStep('edit');
+      return;
+    }
     update((d) => ({
       ...d,
       pages: [
@@ -81,12 +108,82 @@ export function Scanner() {
       ),
     }));
 
+  // ---- Match Page Lighting: even out exposure & paper white across the batch ----
+  const lightingNote = (msg: string, undo: Record<string, FilterSettings> | null) => {
+    setLighting({ busy: false, undo, msg });
+    window.clearTimeout(lightingT.current);
+    lightingT.current = window.setTimeout(() => setLighting((l) => ({ ...l, msg: null, undo: null })), 6000);
+  };
+  const matchLighting = async () => {
+    if (pages.length < 2 || lighting.busy) return;
+    setLighting({ busy: true, undo: null, msg: null });
+    try {
+      const papers: { id: string; paper: [number, number, number]; wb: number }[] = [];
+      for (const p of pages) {
+        const small = await warpPhoto(p.sourceBlob, p.corners, 480);
+        papers.push({ id: p.id, paper: estimateBorderPaper(small, small.width, small.height), wb: p.filter.whiteBalance });
+        releaseCanvas(small);
+      }
+      const exposures = matchExposures(papers);
+      const undo: Record<string, FilterSettings> = {};
+      for (const p of pages) undo[p.id] = p.filter;
+      update((d) => ({
+        ...d,
+        pages: d.pages.map((p) => {
+          const k = papers.findIndex((x) => x.id === p.id);
+          if (k < 0) return p;
+          return { ...p, filter: { ...p.filter, enabled: true, paperColor: papers[k].paper, exposure: Math.round(exposures[k] * 100) / 100 } };
+        }),
+      }));
+      const spreadStops = Math.max(...exposures) - Math.min(...exposures);
+      lightingNote(
+        spreadStops < 0.08 ? 'Lighting already matches nicely — paper white evened out.' : `Matched lighting across ${pages.length} pages.`,
+        undo,
+      );
+    } catch (e) {
+      lightingNote((e as Error).message || 'Could not match lighting', null);
+    }
+  };
+  const undoLighting = () => {
+    const undo = lighting.undo;
+    if (!undo) return;
+    update((d) => ({ ...d, pages: d.pages.map((p) => (undo[p.id] ? { ...p, filter: undo[p.id] } : p)) }));
+    lightingNote('Lighting changes undone.', null);
+  };
+
   const removePage = (id: string) => {
     update((d) => ({ ...d, pages: d.pages.filter((p) => p.id !== id) }));
     setSel((s) => Math.max(0, s - 1));
   };
 
-  const save = async () => {
+  const saveReplacement = async () => {
+    if (!target || !pages[0]) return;
+    setError(null);
+    try {
+      const p = pages[0];
+      setProgress({ v: 0.2, label: 'Flattening the page' });
+      const warped = await warpPhoto(p.sourceBlob, p.corners, 4096);
+      const filter = {
+        ...p.filter,
+        paperColor: p.filter.paperColor ?? estimatePaperColor(warped, warped.width, warped.height),
+        gutterX: p.filter.gutterX ?? estimateGutterX(warped, warped.width, warped.height),
+        gutterLift: p.filter.gutterLift ?? 0.4,
+      };
+      setProgress({ v: 0.6, label: 'Colour grading' });
+      const graded = await bakeGraded(warped, filter);
+      if (graded !== warped) releaseCanvas(warped);
+      const blob = await canvasToBlob(graded, 'image/jpeg', 0.92);
+      await replacePageImage(target.bookId, target.pageId, blob, graded.width, graded.height, filter);
+      releaseCanvas(graded);
+      await discard();
+      navigate({ name: 'pages', bookId: target.bookId }, true);
+    } catch (e) {
+      setError((e as Error).message || 'Saving failed');
+      setProgress(null);
+    }
+  };
+
+  const save = async (thenArrange = false) => {
     setError(null);
     const bookId = uid();
     const out: Page[] = [];
@@ -144,7 +241,7 @@ export function Scanner() {
       };
       await saveBook(book, out);
       await discard();
-      navigate({ name: 'reader', bookId }, true);
+      navigate(thenArrange ? { name: 'pages', bookId } : { name: 'reader', bookId }, true);
     } catch (e) {
       setError((e as Error).message || 'Saving failed');
       setProgress(null);
@@ -154,20 +251,32 @@ export function Scanner() {
   return (
     <div className="h-dvh-full flex flex-col bg-espresso">
       <header className="px-safe flex items-center gap-2 pt-safe pb-1">
-        <IconButton label="Back" onClick={() => (effectiveStep === 'save' ? setStep('edit') : navigate({ name: 'shelf' }))}>
+        <IconButton label="Back" onClick={() => (effectiveStep === 'save' ? setStep('edit') : exit())}>
           <IconBack />
         </IconButton>
         <h1 className="flex-1 font-serif text-xl">
-          {effectiveStep === 'capture' ? 'Scan a Book' : effectiveStep === 'edit' ? 'Tune Pages' : 'Save to Shelf'}
+          {target
+            ? `Re-scan page ${(targetIndex ?? -1) + 1 || ''}`.trim()
+            : effectiveStep === 'capture'
+              ? 'Scan a Book'
+              : effectiveStep === 'edit'
+                ? 'Tune Pages'
+                : 'Save to Shelf'}
         </h1>
         {effectiveStep === 'edit' && (
           <>
-            <IconButton label="Capture more pages" onClick={() => setStep('capture')}>
+            <IconButton label={target ? 'Take the photo again' : 'Capture more pages'} onClick={() => setStep('capture')}>
               <IconCamera />
             </IconButton>
-            <Button variant="primary" icon={<IconCheck size={18} />} onClick={() => setStep('save')} disabled={!pages.length}>
-              Save
-            </Button>
+            {target ? (
+              <Button variant="primary" icon={<IconCheck size={18} />} onClick={saveReplacement} disabled={!pages.length || !!progress}>
+                {progress ? 'Saving…' : 'Replace page'}
+              </Button>
+            ) : (
+              <Button variant="primary" icon={<IconCheck size={18} />} onClick={() => setStep('save')} disabled={!pages.length}>
+                Save
+              </Button>
+            )}
           </>
         )}
       </header>
@@ -175,8 +284,8 @@ export function Scanner() {
       <div className="min-h-0 flex-1">
         {effectiveStep === 'capture' && (
           <CameraCapture
-            mode={draft.mode}
-            onMode={(m) => update((d) => ({ ...d, mode: m }))}
+            mode={target ? 'single' : draft.mode}
+            onMode={(m) => !target && update((d) => ({ ...d, mode: m }))}
             onCapture={addCaptures}
             count={pages.length}
             lastThumb={lastThumb}
@@ -198,11 +307,36 @@ export function Scanner() {
                   { value: 'color', label: 'Colour' },
                 ]}
               />
-              <span className="text-sm text-parchment-dim">{spread ? 'Spread — splits at the spine' : 'Single page'}</span>
+              {pages.length > 1 ? (
+                <Button
+                  variant="soft"
+                  icon={<IconSun size={16} />}
+                  onClick={matchLighting}
+                  disabled={lighting.busy}
+                  className="min-w-0 truncate px-3 text-sm"
+                  title="Even out exposure and paper white across every page"
+                >
+                  {lighting.busy ? 'Matching…' : 'Match Page Lighting'}
+                </Button>
+              ) : (
+                <span className="text-sm text-parchment-dim">{spread ? 'Spread — splits at the spine' : 'Single page'}</span>
+              )}
               <IconButton label="Delete this page" onClick={() => removePage(current.id)}>
                 <IconTrash />
               </IconButton>
             </div>
+            {lighting.msg && (
+              <div className="px-safe pb-1" role="status">
+                <div className="flex items-center justify-between gap-2 rounded-xl bg-amber/10 px-3 py-1.5 text-sm text-amber">
+                  <span>{lighting.msg}</span>
+                  {lighting.undo && (
+                    <button type="button" className="tap px-2 font-semibold underline" onClick={undoLighting}>
+                      Undo
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
             <div className="min-h-0 flex-1">
               {tool === 'crop' ? (
                 <CornerCropper blob={current.sourceBlob} corners={current.corners} spread={spread} onChange={(c) => patchPage(current.id, { corners: c })} />
@@ -262,9 +396,14 @@ export function Scanner() {
                 >
                   Discard
                 </Button>
-                <Button variant="primary" onClick={save} disabled={!pages.length}>
-                  Save Book
-                </Button>
+                <div className="flex flex-wrap justify-end gap-2">
+                  <Button onClick={() => save(true)} disabled={!pages.length}>
+                    Save &amp; Edit Pages
+                  </Button>
+                  <Button variant="primary" onClick={() => save()} disabled={!pages.length}>
+                    Save Book
+                  </Button>
+                </div>
               </div>
             )}
           </div>

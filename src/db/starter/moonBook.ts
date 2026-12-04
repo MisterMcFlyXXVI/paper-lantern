@@ -464,6 +464,9 @@ export async function paintMoonBook(prev?: Book) {
     updatedAt: prev?.updatedAt,
     isStarter: true,
     source: 'starter',
+    tags: prev?.tags ?? ['bedtime'],
+    isFavorite: prev?.isFavorite ?? false,
+    lastReadAt: prev?.lastReadAt,
   };
   await db.transaction('rw', db.books, db.pages, db.voiceovers, async () => {
     if (prev) {

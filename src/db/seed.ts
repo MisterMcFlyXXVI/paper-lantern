@@ -106,6 +106,8 @@ async function paintBook(
     createdAt: Date.now() - seed,
     isStarter: true,
     source: 'starter',
+    tags: [],
+    isFavorite: false,
   };
   await saveBook(book, pages);
 }

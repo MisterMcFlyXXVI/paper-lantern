@@ -41,6 +41,24 @@ export interface Book {
   /** In spread view, show page 0 alone (a cover). False when page 0 is the left half of a spread. */
   coverSolo?: boolean;
   updatedAt?: number;
+  /** Phase 3: shelf organisation. */
+  isFavorite?: boolean;
+  /** Lower-case labels, e.g. 'bedtime'. */
+  tags?: string[];
+  /** Last time the book was opened or a page was turned (drives "Continue Reading"). */
+  lastReadAt?: number;
+  /** Ex Libris dedication page, kept so it can be re-edited. */
+  bookplate?: Bookplate;
+}
+
+export interface Bookplate {
+  ownerName: string;
+  dedication: string;
+  /** Transparent PNG of the handwritten signature (null = none). */
+  signature: Blob | null;
+  /** The rendered page in this book that shows the bookplate. */
+  pageId: string;
+  updatedAt: number;
 }
 
 export interface Page {
@@ -53,6 +71,8 @@ export interface Page {
   filterSettings: FilterSettings | null;
   /** Set when this page was cut from a two-page spread, so the halves always pair up again. */
   half?: 'left' | 'right';
+  /** Special pages that are generated rather than scanned. */
+  kind?: 'bookplate';
 }
 
 export interface ScanDraftPage {

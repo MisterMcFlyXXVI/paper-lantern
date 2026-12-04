@@ -3,10 +3,11 @@ import { db } from '../db/db';
 import type { ScanDraft } from '../db/types';
 import { onPersist } from '../lib/lifecycle';
 
-const DRAFT_ID = 'current';
-
-/** In-progress scan batch, auto-saved to IndexedDB (debounced + on hide). */
-export function useScanDraft() {
+/**
+ * In-progress scan batch, auto-saved to IndexedDB (debounced + on hide).
+ * 'current' = the whole-book scan in progress; 'replace' = a single-page re-scan.
+ */
+export function useScanDraft(DRAFT_ID: 'current' | 'replace' = 'current') {
   const [draft, setDraft] = useState<ScanDraft | null>(null);
   const [loaded, setLoaded] = useState(false);
   const latest = useRef<ScanDraft | null>(null);
@@ -20,6 +21,7 @@ export function useScanDraft() {
       setDraft(v);
       setLoaded(true);
     });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const flush = useCallback(async () => {

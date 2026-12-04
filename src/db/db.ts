@@ -20,6 +20,18 @@ export class PaperLanternDB extends Dexie {
     this.version(2).stores({
       voiceovers: 'id, bookId, [bookId+pageIndex]',
     });
+    // Phase 3: favourites, tags and "Continue Reading".
+    this.version(3)
+      .stores({ books: 'id, title, createdAt, isStarter, lastReadAt, *tags' })
+      .upgrade((tx) =>
+        tx
+          .table('books')
+          .toCollection()
+          .modify((b: Book) => {
+            b.tags ??= b.isStarter && b.title.startsWith('The Moon') ? ['bedtime'] : [];
+            b.isFavorite ??= false;
+          }),
+      );
   }
 }
 

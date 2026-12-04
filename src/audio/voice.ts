@@ -117,16 +117,23 @@ export function stopNarration() {
   if (state.playing) emit({ playing: false, pageIndex: null });
 }
 
-/** Play clips one after another (e.g. left then right page of a spread). */
-export async function playNarration(clips: { pageIndex: number; blob: Blob }[]) {
+export type NarrationEnd = 'ended' | 'stopped' | 'error';
+
+/**
+ * Play clips one after another (e.g. left then right page of a spread).
+ * Resolves 'ended' when every clip finished, 'stopped' if something else took
+ * over, or 'error' if the browser refused to play.
+ */
+export async function playNarration(clips: { pageIndex: number; blob: Blob }[]): Promise<NarrationEnd> {
   stopNarration();
-  if (!clips.length) return;
+  if (!clips.length) return 'ended';
+  let failed = false;
   const token = ++queueToken;
   audioEl ??= new Audio();
   audioEl.preload = 'auto';
   setDucked(true);
   for (const clip of clips) {
-    if (token !== queueToken) return;
+    if (token !== queueToken) return 'stopped';
     emit({ playing: true, pageIndex: clip.pageIndex });
     currentUrl = URL.createObjectURL(clip.blob);
     audioEl.src = currentUrl;
@@ -137,14 +144,15 @@ export async function playNarration(clips: { pageIndex: number; blob: Blob }[]) 
         audioEl!.play().catch(reject);
       });
     } catch {
+      failed = true;
       break;
     } finally {
       if (currentUrl) URL.revokeObjectURL(currentUrl);
       currentUrl = null;
     }
   }
-  if (token === queueToken) {
-    setDucked(false);
-    emit({ playing: false, pageIndex: null });
-  }
+  if (token !== queueToken) return 'stopped';
+  setDucked(false);
+  emit({ playing: false, pageIndex: null });
+  return failed ? 'error' : 'ended';
 }
