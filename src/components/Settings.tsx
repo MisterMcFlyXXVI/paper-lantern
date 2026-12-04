@@ -143,6 +143,7 @@ export function Settings() {
             Paper Lantern runs entirely on your device. Books, scans and settings never leave it — there is no server. Add it to your Home Screen to read offline.
           </p>
           <p className="mt-2">Tip: on a TV, use AirPlay Screen Mirroring or Chrome “Cast tab”, then open a book and tap the TV button.</p>
+          <p className="mt-2 text-xs opacity-70">Version: {__APP_BUILD__}</p>
         </section>
       </main>
     </div>

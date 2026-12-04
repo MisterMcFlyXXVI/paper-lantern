@@ -83,10 +83,13 @@ input[type='range'] { accent-color: var(--color-amber); height: 44px; }
 .leaf-shade { position: absolute; inset: 0; pointer-events: none; animation-duration: var(--turn-ms); animation-fill-mode: forwards; animation-timing-function: var(--turn-ease); }
 .leaf-sheen { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen; opacity: 0; animation: sheen var(--turn-ms) var(--turn-ease) forwards; }
 .turn-cast { position: absolute; inset: 0; will-change: transform, opacity; opacity: 0; animation-duration: var(--turn-ms); animation-timing-function: var(--turn-ease); animation-fill-mode: forwards; }
-@keyframes leaf-fwd { from { transform: rotateY(0deg); } to { transform: rotateY(-180deg); } }
-@keyframes leaf-back { from { transform: rotateY(0deg); } to { transform: rotateY(180deg); } }
-@keyframes leaf-peel-fwd { 0% { transform: rotateY(0deg); opacity: 1; } 70% { opacity: 1; } 100% { transform: rotateY(-105deg); opacity: 0; } }
-@keyframes leaf-peel-back { 0% { transform: rotateY(0deg); opacity: 1; } 70% { opacity: 1; } 100% { transform: rotateY(105deg); opacity: 0; } }
+/* The sheet rides 2px above the pages beneath. Lying flat at exactly the same depth,
+   Safari (iPhone/iPad) can't tell which is on top and lets the page underneath and
+   its shadows bleed through near the spine as the sheet lands. */
+@keyframes leaf-fwd { from { transform: translateZ(2px) rotateY(0deg); } to { transform: translateZ(2px) rotateY(-180deg); } }
+@keyframes leaf-back { from { transform: translateZ(2px) rotateY(0deg); } to { transform: translateZ(2px) rotateY(180deg); } }
+@keyframes leaf-peel-fwd { 0% { transform: translateZ(2px) rotateY(0deg); opacity: 1; } 70% { opacity: 1; } 100% { transform: translateZ(2px) rotateY(-105deg); opacity: 0; } }
+@keyframes leaf-peel-back { 0% { transform: translateZ(2px) rotateY(0deg); opacity: 1; } 70% { opacity: 1; } 100% { transform: translateZ(2px) rotateY(105deg); opacity: 0; } }
 @keyframes shade-rise { 0% { opacity: 0; } 100% { opacity: 1; } }
 /* Back of the sheet: darkest edge-on (90°), clearing well before it lies flat. */
 @keyframes shade-fall { 0% { opacity: 1; } 50% { opacity: 1; } 70% { opacity: 0.45; } 85% { opacity: 0.12; } 94% { opacity: 0; } 100% { opacity: 0; } }
