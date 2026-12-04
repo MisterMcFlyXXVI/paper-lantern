@@ -6,7 +6,7 @@
  * show the art the way it was composed. Every spread hides tiny details —
  * critters, named constellations, foliage texture — for the Spyglass.
  */
-import { saveBook, uid } from '../db';
+import { db, saveBook, uid } from '../db';
 import type { Book, Page } from '../types';
 import { canvasToBlob, makeCanvas, makeThumbnail, releaseCanvas } from '../../lib/image';
 import {
@@ -199,7 +199,7 @@ const spreads: Spread[] = [
     cloud(ctx, r, 1900, 260, 360, '#6E6B88');
     // Wren's window (right page)
     const wx = 1700, wy = 820, ww = 460, wh = 560;
-    wcShape(ctx, r, [[wx - 60, wy - 60], [wx + ww + 60, wy - 60], [wx + ww + 60, PH], [wx - 60, PH]], '#6B4A3A', { alpha: 0.85, layers: 2, grain: 0.6 });
+    wcShape(ctx, r, [[wx - 60, wy - 60], [wx + ww + 60, wy - 60], [wx + ww + 60, PH], [wx - 60, PH]], '#6B4A3A', { alpha: 0.85, layers: 2, grain: 0.6, sharp: true });
     const gl = ctx.createRadialGradient(wx + ww / 2, wy + wh * 0.7, 20, wx + ww / 2, wy + wh * 0.7, ww);
     gl.addColorStop(0, '#FFD58A');
     gl.addColorStop(1, '#C77A3A');
@@ -209,7 +209,7 @@ const spreads: Spread[] = [
     ink(ctx, r, [[wx, wy], [wx + ww, wy], [wx + ww, wy + wh], [wx, wy + wh]], 4, '#2b1d14', true, true);
     ink(ctx, r, [[wx + ww / 2, wy], [wx + ww / 2, wy + wh * 0.45]], 3);
     ink(ctx, r, [[wx, wy + wh * 0.45], [wx + ww, wy + wh * 0.45]], 3);
-    wcShape(ctx, r, [[wx - 80, wy + wh], [wx + ww + 80, wy + wh], [wx + ww + 80, wy + wh + 40], [wx - 80, wy + wh + 40]], '#8A5E44', { alpha: 0.9, layers: 2, grain: 0.5 });
+    wcShape(ctx, r, [[wx - 80, wy + wh], [wx + ww + 80, wy + wh], [wx + ww + 80, wy + wh + 40], [wx - 80, wy + wh + 40]], '#8A5E44', { alpha: 0.9, layers: 2, grain: 0.5, sharp: true });
     snail(ctx, r, wx + ww - 20, wy + wh - 2, 28); // on the sill
     mushroom(ctx, r, wx + 40, wy + wh, 50, '#C8553D'); // a potted mushroom friend
     ground(ctx, r, 0, 1500, 1350, 30, PH, '#273A44');
@@ -408,9 +408,13 @@ const toJpeg = (c: HTMLCanvasElement) => canvasToBlob(c, 'image/jpeg', 0.9);
 
 const tick = () => new Promise((res) => setTimeout(res, 0));
 
-/** Paint and store the book. `createdAt` keeps the shelf position on upgrade. */
-export async function paintMoonBook(createdAt = Date.now() - 11) {
-  const id = uid();
+/**
+ * Paint and store the book. Pass `prev` to repaint an existing copy in place: it
+ * keeps its id (so narration recordings stay attached), shelf position, reading
+ * position and the reader's 1/2-page choice.
+ */
+export async function paintMoonBook(prev?: Book) {
+  const id = prev?.id ?? uid();
   const pages: Page[] = [];
   const push = (blob: Blob) => pages.push({ id: uid(), bookId: id, pageIndex: pages.length, imageBlob: blob, width: PW, height: PH, filterSettings: null });
 
@@ -453,12 +457,20 @@ export async function paintMoonBook(createdAt = Date.now() - 11) {
     coverBlob,
     aspectRatio: PW / PH,
     pageCount: pages.length,
-    currentPage: 0,
-    spreadMode: 'auto',
+    currentPage: prev && prev.pageCount === pages.length ? prev.currentPage : 0,
+    spreadMode: prev?.spreadMode ?? 'auto',
     coverSolo: true,
-    createdAt,
+    createdAt: prev?.createdAt ?? Date.now() - 11,
+    updatedAt: prev?.updatedAt,
     isStarter: true,
     source: 'starter',
   };
-  await saveBook(book, pages);
+  await db.transaction('rw', db.books, db.pages, db.voiceovers, async () => {
+    if (prev) {
+      await db.pages.where('bookId').equals(id).delete();
+      // Recordings only still match their pages if the page count is unchanged.
+      if (prev.pageCount !== pages.length) await db.voiceovers.where('bookId').equals(id).delete();
+    }
+    await saveBook(book, pages);
+  });
 }

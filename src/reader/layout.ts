@@ -41,12 +41,22 @@ export function fitRow(pages: Pick<Page, 'width' | 'height'>[], cw: number, ch: 
   });
 }
 
-export function shouldAutoSpread(vw: number, vh: number, pages: Pick<Page, 'width' | 'height'>[]) {
-  if (vw <= vh || vw < 700) return false;
-  const sample = pages.slice(1, 5);
+/** Portrait-ish pages pair nicely side by side; wide pages read better one at a time. */
+export function pagesArePortrait(pages: Pick<Page, 'width' | 'height'>[]) {
+  const sample = pages.slice(1, 5).length ? pages.slice(1, 5) : pages.slice(0, 1);
   if (!sample.length) return false;
-  const avg = sample.reduce((a, p) => a + p.width / p.height, 0) / sample.length;
-  return avg < 1.1; // portrait-ish pages pair nicely side by side
+  return sample.reduce((a, p) => a + p.width / p.height, 0) / sample.length < 1.1;
+}
+
+/**
+ * One page or two? Portrait screens always show one page (two would be too small).
+ * In landscape the reader's choice wins ('single' / 'spread'); 'auto' pairs portrait pages.
+ */
+export function useTwoPages(mode: 'single' | 'spread' | 'auto', vw: number, vh: number, pages: Pick<Page, 'width' | 'height'>[] | undefined) {
+  if (!pages || pages.length < 2 || vw <= vh) return false;
+  if (mode === 'spread') return true;
+  if (mode === 'single') return false;
+  return vw >= 560 && pagesArePortrait(pages);
 }
 
 export type Side = 'left' | 'right' | 'center';

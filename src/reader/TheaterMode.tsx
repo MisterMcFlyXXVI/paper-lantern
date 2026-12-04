@@ -5,6 +5,7 @@ import { fitRow } from './layout';
 import { useViewport } from '../lib/useViewport';
 import { Spyglass } from './Spyglass';
 import { CastHelp } from './CastHelp';
+import { PagesToggle } from './PagesToggle';
 import { IconBack, IconCast, IconClose, IconMoon, IconNext, IconPlay, IconSpyglass, IconStop } from '../components/Icons';
 import { presentationActive, sendSpread, startPresentation, stopPresentation } from './presentation';
 
@@ -53,6 +54,7 @@ export function TheaterMode({
   onOpenAudio,
   audioActive,
   narration,
+  twoPages,
 }: {
   pages: Page[];
   urlFor: (p: Page) => string | null;
@@ -64,6 +66,7 @@ export function TheaterMode({
   onOpenAudio: () => void;
   audioActive: boolean;
   narration: { available: boolean; playing: boolean; toggle: () => void };
+  twoPages: { on: boolean; set: (two: boolean) => void } | null;
 }) {
   const vp = useViewport();
   const [controls, setControls] = useState(true);
@@ -199,6 +202,7 @@ export function TheaterMode({
         onPointerUp={stop}
       >
         <div className="flex items-center gap-0.5 rounded-full border border-white/10 bg-black/60 p-1 backdrop-blur">
+          {twoPages && <PagesToggle two={twoPages.on} onChange={twoPages.set} compact />}
           <PillBtn label="Spyglass" active={spy} onClick={() => setSpy(!spy)}>
             <IconSpyglass size={20} />
           </PillBtn>

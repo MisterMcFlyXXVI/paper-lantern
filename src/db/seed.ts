@@ -113,7 +113,7 @@ async function paintBook(
 let seeding: Promise<void> | null = null;
 
 /** Bump when a starter book is repainted; existing installs get the new art. */
-const SEED_VERSION = 2;
+const SEED_VERSION = 3;
 const PIP_TITLE = 'Pip and the Lantern Fox';
 
 export function seedStarterBooks(force = false): Promise<void> {
@@ -131,12 +131,9 @@ export function seedStarterBooks(force = false): Promise<void> {
       await paintMoonBook();
       await paintBook(foxStory, FOX_W, FOX_H, 29, { title: PIP_TITLE, author: 'Paper Lantern', spreadMode: 'single' });
     } else {
-      // Upgrade: only replace the old Moon starter (if the family kept it); leave everything else alone.
+      // Upgrade: repaint the Moon starter in place (if the family kept it); leave everything else alone.
       const oldMoon = starters.find((b) => b.title === MOON_TITLE);
-      if (oldMoon) {
-        await deleteBook(oldMoon.id);
-        await paintMoonBook(oldMoon.createdAt);
-      }
+      if (oldMoon) await paintMoonBook(oldMoon);
     }
     await kvSet('seeded', true);
     await kvSet('seededVersion', SEED_VERSION);

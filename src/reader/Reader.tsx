@@ -6,7 +6,8 @@ import { navigate } from '../lib/router';
 import { onPersist } from '../lib/lifecycle';
 import { useViewport } from '../lib/useViewport';
 import { clamp } from '../lib/image';
-import { buildViews, layoutView, shouldAutoSpread, viewIndexForPage, type Slot } from './layout';
+import { buildViews, layoutView, useTwoPages, viewIndexForPage, type Slot } from './layout';
+import { PagesToggle } from './PagesToggle';
 import { PageTurnLayer, SpineCrease, StaticPage, TURN_MS, type Turn } from './PageTurn';
 import { NarrationPanel } from './NarrationPanel';
 import { playNarration, stopNarration, useNarrationState } from '../audio/voice';
@@ -16,7 +17,7 @@ import { TheaterMode, requestFullscreen, exitFullscreen } from './TheaterMode';
 import { AudioPanel } from '../audio/AudioPanel';
 import { useAudioState } from '../audio/engine';
 import { IconButton } from '../components/ui';
-import { IconBack, IconFullscreen, IconMic, IconMoon, IconNext, IconPlay, IconSingle, IconSpread, IconSpyglass, IconStop, IconTV } from '../components/Icons';
+import { IconBack, IconFullscreen, IconMic, IconMoon, IconNext, IconPlay, IconSpread, IconSpyglass, IconStop, IconTV } from '../components/Icons';
 
 const HUD_TIMEOUT = 3000;
 const MAX_ZOOM = 5;
@@ -62,7 +63,8 @@ export function Reader({ bookId }: { bookId: string }) {
 
   // ---- spread / view model ------------------------------------------------
   const mode: SpreadMode = book?.spreadMode ?? 'auto';
-  const spread = mode === 'spread' || (mode === 'auto' && !!pages && shouldAutoSpread(vp.w, vp.h, pages));
+  const landscape = vp.w > vp.h;
+  const spread = useTwoPages(mode, vp.w, vp.h, pages);
   const coverSolo = book?.coverSolo ?? true;
   const views = useMemo(() => buildViews(pages?.length ?? 0, spread, coverSolo), [pages, spread, coverSolo]);
   const initialised = useRef(false);
@@ -172,6 +174,7 @@ export function Reader({ bookId }: { bookId: string }) {
         else if (narrateOpen) setNarrateOpen(false);
         else if (theater) setTheater(false);
       } else if (e.key === 't') setTheater((t) => !t);
+      else if (e.key === '1' || e.key === '2') setTwoRef.current(e.key === '2');
       else if (e.key === 'm') setSpyglass((s) => !s);
       if (!theater) pokeHud();
     };
@@ -351,12 +354,27 @@ export function Reader({ bookId }: { bookId: string }) {
     setXf(zoomAt(e.clientX, e.clientY, s, xf));
   };
 
-  // ---- spread toggle ---------------------------------------------------------
-  const toggleSpread = () => {
-    const next: SpreadMode = spread ? 'single' : 'spread';
-    void db.books.update(bookId, { spreadMode: next });
+  // ---- 1 / 2 pages (landscape only) -------------------------------------------
+  const [hint, setHint] = useState<string | null>(null);
+  const hintT = useRef(0);
+  const showHint = (msg: string) => {
+    setHint(msg);
+    window.clearTimeout(hintT.current);
+    hintT.current = window.setTimeout(() => setHint(null), 2600);
+  };
+  useEffect(() => () => window.clearTimeout(hintT.current), []);
+  const setTwoPages = (two: boolean) => {
+    setTurn(null);
+    if (!landscape) {
+      showHint('Turn your device sideways to see two pages side by side');
+      return;
+    }
+    if (two === spread) return;
+    void db.books.update(bookId, { spreadMode: two ? 'spread' : 'single' });
     pokeHud();
   };
+  const setTwoRef = useRef(setTwoPages);
+  setTwoRef.current = setTwoPages;
 
   if (book === null || (book === undefined && pages?.length === 0)) {
     return (
@@ -430,9 +448,15 @@ export function Reader({ bookId }: { bookId: string }) {
           <div className="min-w-0 flex-1 px-1">
             <h1 className="truncate font-serif text-lg text-parchment">{book?.title}</h1>
           </div>
-          <IconButton label={spread ? 'Single page view' : 'Two-page spread view'} onClick={toggleSpread}>
-            {spread ? <IconSingle /> : <IconSpread />}
-          </IconButton>
+          {landscape && pages && pages.length > 1 ? (
+            <PagesToggle two={spread} onChange={setTwoPages} compact={vp.w < 700} />
+          ) : (
+            pages && pages.length > 1 && vp.w >= 480 && (
+              <IconButton label="Two-page spread (landscape only)" onClick={() => setTwoPages(true)} className="opacity-60">
+                <IconSpread />
+              </IconButton>
+            )
+          )}
           <IconButton label="Spyglass magnifier" active={spyglass} onClick={() => { setSpyglass(!spyglass); pokeHud(); }}>
             <IconSpyglass />
           </IconButton>
@@ -523,7 +547,14 @@ export function Reader({ bookId }: { bookId: string }) {
           onOpenAudio={() => setAudioOpen(true)}
           audioActive={playing}
           narration={{ available: viewClips.length > 0, playing: narration.playing, toggle: toggleNarration }}
+          twoPages={landscape && (pages?.length ?? 0) > 1 ? { on: spread, set: setTwoPages } : null}
         />
+      )}
+
+      {hint && (
+        <div className="pointer-events-none fixed inset-x-0 top-1/2 z-50 flex -translate-y-1/2 justify-center px-6" role="status">
+          <span className="rounded-2xl bg-black/80 px-5 py-3 text-center text-sm text-parchment shadow-xl ring-1 ring-white/10">↻ {hint}</span>
+        </div>
       )}
 
       <AudioPanel open={audioOpen} onClose={() => { setAudioOpen(false); pokeHud(); }} />
