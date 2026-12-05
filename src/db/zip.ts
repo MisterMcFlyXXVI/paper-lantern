@@ -82,6 +82,7 @@ export async function exportBookZip(bookId: string, onProgress?: (v: number) => 
       createdAt: book.createdAt,
       source: book.source,
       cover: coverName,
+      customCover: !!book.customCover,
       bookplate,
       trimMargin: book.trimMargin ?? 0,
     },
@@ -213,6 +214,7 @@ interface KeepsakeManifest {
     coverSolo?: boolean;
     aspectRatio?: number;
     cover?: string;
+    customCover?: boolean;
     bookplate?: { ownerName: string; dedication: string; signature: string | null; page: number } | null;
     trimMargin?: number;
   };
@@ -276,6 +278,7 @@ async function importKeepsake(m: KeepsakeManifest, read: (name: string, type?: s
     isStarter: false,
     source: 'zip',
     coverSolo: m.book.coverSolo ?? true,
+    ...(m.book.customCover ? { customCover: true } : {}),
     tags: (m.book.tags ?? []).filter((t) => typeof t === 'string'),
     isFavorite: false,
     ...([5, 10, 15].includes(m.book.trimMargin ?? 0) ? { trimMargin: m.book.trimMargin as Book['trimMargin'] } : {}),

@@ -16,11 +16,12 @@ import { Button, IconButton, ProgressBar, Sheet, Toggle } from './ui';
 import { InkRule, PlankInk, TitleFlourish } from './Flourishes';
 import { useTheme, type Theme } from '../lib/theme';
 import { ThemePicker } from './ThemePicker';
+import { CoverPicker } from './CoverPicker';
 import { BooksReadModal, useBooksReadCount } from './BooksReadModal';
 import { ShapedButton } from './ShapedButton';
 import { ContinueDecor } from './ThemeFrames';
 import { BuntingFilters, COVER_TILTS, ViaductShelf, deckOffset } from '../themes/circus/CircusFrames';
-import { IconBooksRead, IconCamera, IconCheck, IconFilm, IconGrid, IconHeart, IconMic, IconMoon, IconMore, IconMusic, IconPalette, IconPdf, IconPen, IconPlay, IconSettings, IconShare, IconTrash } from './Icons';
+import { IconBooksRead, IconCamera, IconCheck, IconFilm, IconGrid, IconHeart, IconImage, IconMic, IconMoon, IconMore, IconMusic, IconPalette, IconPdf, IconPen, IconPlay, IconSettings, IconShare, IconTrash } from './Icons';
 
 type Filter = 'all' | 'favorites' | 'bedtime' | 'voice';
 const FILTERS: { id: Filter; label: string }[] = [
@@ -165,6 +166,7 @@ export function Bookshelf() {
   const circus = theme === 'circus';
   const [themeOpen, setThemeOpen] = useState(false);
   const [readOpen, setReadOpen] = useState(false);
+  const [coverFor, setCoverFor] = useState<Book | null>(null);
   const readCount = useBooksReadCount();
   const audio = useAudioState();
   const playing = Object.values(audio.active).some(Boolean);
@@ -342,6 +344,15 @@ export function Bookshelf() {
             >
               Mark finished · log as read
             </Button>
+            <Button
+              icon={<IconImage />}
+              onClick={() => {
+                setCoverFor(menu);
+                setMenu(null);
+              }}
+            >
+              Change cover
+            </Button>
             <Button icon={<IconGrid />} onClick={() => navigate({ name: 'pages', bookId: menu.id })}>
               Edit pages
             </Button>
@@ -382,6 +393,15 @@ export function Bookshelf() {
         )}
       </Sheet>
 
+      <CoverPicker
+        book={coverFor}
+        open={!!coverFor}
+        onClose={() => setCoverFor(null)}
+        onDone={(msg) => {
+          setCoverFor(null);
+          setToast(msg);
+        }}
+      />
       <KeepsakeSheet book={share} open={!!share} onClose={() => setShare(null)} />
       <VideoExportModal book={video} open={!!video} onClose={() => setVideo(null)} />
 

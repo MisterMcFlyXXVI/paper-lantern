@@ -2,7 +2,8 @@
  * Page-level edits for an existing book: reorder, delete, insert and replace.
  * Every change runs in one IndexedDB transaction and keeps the things that point
  * at pages by position in step: narration recordings, reading position and the
- * bookplate. Covers are re-made from the first real page when it changes.
+ * bookplate. Covers are re-made from the first real page when it changes,
+ * unless the cover was chosen by hand (book.customCover).
  */
 import { db, getPages } from './db';
 import type { Book, FilterSettings, Page } from './types';
@@ -61,7 +62,7 @@ export async function setPageOrder(bookId: string, order: string[], added: Page[
       pageCount: next.length,
       currentPage: Math.max(0, cur),
       updatedAt: Date.now(),
-      ...(cover ? { coverBlob: cover.blob, aspectRatio: cover.aspect } : {}),
+      ...(cover && !book.customCover ? { coverBlob: cover.blob, aspectRatio: cover.aspect } : {}),
     });
   });
 }
@@ -96,6 +97,8 @@ export async function replacePageImage(
   const cover = isCover ? await coverFor(updated) : null;
   await db.transaction('rw', db.books, db.pages, async () => {
     await db.pages.update(pageId, { imageBlob, width, height, filterSettings, half: undefined });
-    await db.books.update(bookId, { updatedAt: Date.now(), ...(cover ? { coverBlob: cover.blob, aspectRatio: cover.aspect } : {}) });
+    const book = await db.books.get(bookId);
+    const remake = cover && !book?.customCover;
+    await db.books.update(bookId, { updatedAt: Date.now(), ...(remake ? { coverBlob: cover.blob, aspectRatio: cover.aspect } : {}) });
   });
 }

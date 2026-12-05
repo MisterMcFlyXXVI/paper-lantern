@@ -31,7 +31,13 @@ export interface Book {
   title: string;
   author: string;
   coverBlob: Blob;
+  /** Width ÷ height of the cover. */
   aspectRatio: number;
+  /**
+   * The cover was chosen by hand (an uploaded picture, or a page other than the
+   * first), so page edits leave it alone instead of re-making it from page 1.
+   */
+  customCover?: boolean;
   pageCount: number;
   currentPage: number;
   spreadMode: SpreadMode;
