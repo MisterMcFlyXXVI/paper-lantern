@@ -221,8 +221,8 @@ export function Bookshelf() {
       <main className="px-safe mx-auto max-w-6xl pb-safe pt-4">
         {resume && filter === 'all' && <ContinueCard book={resume} theme={theme} />}
         {!!allBooks?.length && (
-          <div className="paper-card mb-6 p-1.5">
-          <div className="relative flex gap-2 overflow-x-auto p-0.5" role="radiogroup" aria-label="Show">
+          <div className="filter-bar paper-card mb-6 p-1.5">
+          <div className="filter-row relative flex gap-2 overflow-x-auto p-0.5" role="radiogroup" aria-label="Show">
             {FILTERS.map((f) => (
               <button
                 key={f.id}
@@ -230,7 +230,7 @@ export function Bookshelf() {
                 role="radio"
                 aria-checked={filter === f.id}
                 onClick={() => setFilter(f.id)}
-                className={`tap shrink-0 rounded-full px-4 text-sm ${filter === f.id ? 'wash-primary font-semibold' : 'wash-soft'}`}
+                className={`filter-tab tap shrink-0 rounded-full px-4 text-sm ${filter === f.id ? 'wash-primary font-semibold' : 'wash-soft'}`}
               >
                 {f.id === 'favorites' && <IconHeart size={14} filled={filter === 'favorites'} className="-mt-0.5 mr-1 inline" />}
                 {f.id === 'bedtime' && <IconMoon size={14} className="-mt-0.5 mr-1 inline" />}
