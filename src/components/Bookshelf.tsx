@@ -5,6 +5,7 @@ import type { Book } from '../db/types';
 import { navigate } from '../lib/router';
 import { useObjectURL } from '../lib/useObjectURL';
 import { useViewport } from '../lib/useViewport';
+import { useSize } from '../lib/useSize';
 import { importZip } from '../db/zip';
 import { KeepsakeSheet } from './KeepsakeSheet';
 import { VideoExportModal } from './VideoExportModal';
@@ -17,7 +18,8 @@ import { useTheme, type Theme } from '../lib/theme';
 import { ThemePicker } from './ThemePicker';
 import { BooksReadModal, useBooksReadCount } from './BooksReadModal';
 import { ShapedButton } from './ShapedButton';
-import { BookcaseFoot, BookcaseTop, ContinueDecor } from './ThemeFrames';
+import { ContinueDecor } from './ThemeFrames';
+import { BuntingFilters, COVER_TILTS, ViaductShelf, deckOffset } from '../themes/circus/CircusFrames';
 import { IconBooksRead, IconCamera, IconCheck, IconFilm, IconGrid, IconHeart, IconMic, IconMoon, IconMore, IconMusic, IconPalette, IconPdf, IconPen, IconPlay, IconSettings, IconShare, IconTrash } from './Icons';
 
 type Filter = 'all' | 'favorites' | 'bedtime' | 'voice';
@@ -27,6 +29,13 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: 'bedtime', label: 'Bedtime' },
   { id: 'voice', label: 'Recorded Voice' },
 ];
+
+function filterIcon(id: Filter, on: boolean) {
+  if (id === 'favorites') return <IconHeart size={14} filled={on} className="-mt-0.5 mr-1 inline" />;
+  if (id === 'bedtime') return <IconMoon size={14} className="-mt-0.5 mr-1 inline" />;
+  if (id === 'voice') return <IconMic size={14} className="-mt-0.5 mr-1 inline" />;
+  return null;
+}
 
 const isBedtime = (b: Book) => (b.tags ?? []).includes('bedtime');
 const toggleFavorite = (b: Book) => db.books.update(b.id, { isFavorite: !b.isFavorite });
@@ -75,7 +84,7 @@ function BookCover({ book, voiced }: { book: Book; voiced: boolean }) {
 function BookCaption({ book, onMenu }: { book: Book; onMenu: (b: Book) => void }) {
   const progress = book.pageCount > 1 ? book.currentPage / (book.pageCount - 1) : 0;
   return (
-    <div className="flex min-h-[4.5rem] items-start gap-1">
+    <div className="book-caption flex min-h-[4.5rem] items-start gap-1">
       <div className="min-w-0 flex-1">
         <h3 className="line-clamp-2 font-serif text-[15px] leading-tight text-parchment">
           {book.title}
@@ -153,6 +162,7 @@ export function Bookshelf() {
     }
   };
   const theme = useTheme();
+  const circus = theme === 'circus';
   const [themeOpen, setThemeOpen] = useState(false);
   const [readOpen, setReadOpen] = useState(false);
   const readCount = useBooksReadCount();
@@ -160,8 +170,11 @@ export function Bookshelf() {
   const playing = Object.values(audio.active).some(Boolean);
 
   // Group books into shelves of N for the plank look.
+  // Count by the shelf's own width: the painted rooms keep it narrower than the screen.
   const vp = useViewport();
-  const perShelf = vp.w >= 1024 ? 5 : vp.w >= 640 ? 4 : vp.w >= 420 ? 3 : 2;
+  const [caseRef, { w: caseW }] = useSize<HTMLDivElement>();
+  const shelfW = caseW || vp.w - 32;
+  const perShelf = shelfW >= 990 ? 5 : shelfW >= 600 ? 4 : shelfW >= 390 ? 3 : 2;
   const shelves: Book[][] = [];
   books.forEach((b, i) => {
     if (i % perShelf === 0) shelves.push([]);
@@ -171,7 +184,7 @@ export function Bookshelf() {
   return (
     <div className="h-dvh-full storybook-bg overflow-y-auto overscroll-contain">
       <header className="app-header sticky top-0 z-20 bg-espresso/85 pt-safe backdrop-blur-md">
-        <div className="px-safe mx-auto flex max-w-6xl items-center gap-2 py-2">
+        <div className="px-safe art-gutter mx-auto flex max-w-6xl items-center gap-2 py-2">
           <div className="flex min-w-0 flex-1 items-center gap-2.5">
             <img src="/icons/icon-192.png" alt="" width={40} height={40} className="h-10 w-10 rounded-xl lantern-glow" />
             <div className="relative min-w-0 pb-2">
@@ -189,7 +202,7 @@ export function Bookshelf() {
             <IconSettings />
           </IconButton>
         </div>
-        <div className="px-safe mx-auto flex max-w-6xl items-start gap-2.5 pb-4 pt-1 sm:gap-3">
+        <div className="px-safe art-gutter mx-auto flex max-w-6xl flex-wrap items-start gap-2.5 pb-4 pt-1 sm:gap-3">
           <ShapedButton kind="import" fallback="primary" icon={<IconPdf size={20} />} onClick={() => fileRef.current?.click()} disabled={importing} className="flex-1 sm:flex-none">
             {importing ? 'Importing…' : 'Import'}
           </ShapedButton>
@@ -213,34 +226,35 @@ export function Bookshelf() {
             }}
           />
         </div>
-        <div className="ink-rule-line px-safe mx-auto max-w-6xl">
+        <div className="ink-rule-line px-safe art-gutter mx-auto max-w-6xl">
           <InkRule />
         </div>
       </header>
 
-      <main className="px-safe mx-auto max-w-6xl pb-safe pt-4">
+      <main className="px-safe art-gutter mx-auto max-w-6xl pb-safe pt-4">
         {resume && filter === 'all' && <ContinueCard book={resume} theme={theme} />}
-        {!!allBooks?.length && (
-          <div className="filter-bar paper-card mb-6 p-1.5">
-          <div className="filter-row relative flex gap-2 overflow-x-auto p-0.5" role="radiogroup" aria-label="Show">
-            {FILTERS.map((f) => (
-              <button
-                key={f.id}
-                type="button"
-                role="radio"
-                aria-checked={filter === f.id}
-                onClick={() => setFilter(f.id)}
-                className={`filter-tab tap shrink-0 rounded-full px-4 text-sm ${filter === f.id ? 'wash-primary font-semibold' : 'wash-soft'}`}
-              >
-                {f.id === 'favorites' && <IconHeart size={14} filled={filter === 'favorites'} className="-mt-0.5 mr-1 inline" />}
-                {f.id === 'bedtime' && <IconMoon size={14} className="-mt-0.5 mr-1 inline" />}
-                {f.id === 'voice' && <IconMic size={14} className="-mt-0.5 mr-1 inline" />}
-                {f.label}
-              </button>
-            ))}
-          </div>
-          </div>
-        )}
+        {!!allBooks?.length &&
+          (circus ? (
+            <BuntingFilters items={FILTERS} value={filter} onChange={setFilter} icon={filterIcon} />
+          ) : (
+            <div className="filter-bar paper-card mb-6 p-1.5">
+              <div className="filter-row relative flex gap-2 overflow-x-auto p-0.5" role="radiogroup" aria-label="Show">
+                {FILTERS.map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={filter === f.id}
+                    onClick={() => setFilter(f.id)}
+                    className={`filter-tab tap shrink-0 rounded-full px-4 text-sm ${filter === f.id ? 'wash-primary font-semibold' : 'wash-soft'}`}
+                  >
+                    {filterIcon(f.id, filter === f.id)}
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
         {allBooks === undefined ? (
           <p className="py-20 text-center text-parchment-dim">Lighting the lantern…</p>
         ) : allBooks.length === 0 ? (
@@ -262,35 +276,41 @@ export function Bookshelf() {
             </p>
           </div>
         ) : (
-          <>
-          <div className="bookcase">
-          <BookcaseTop theme={theme} />
-          {shelves.map((row, i) => {
-            const cols = { gridTemplateColumns: `repeat(${perShelf}, minmax(0, 1fr))` };
-            return (
-              <section key={i} className="mb-9">
-                {/* Covers stand on the plank (their feet sink into its top face). */}
-                <div className="shelf-back z-[1] px-4 pt-6 sm:px-6">
-                  <div className="-mb-[6px] grid items-end gap-5" style={cols}>
+          <div ref={caseRef} className="bookcase">
+            {shelves.map((row, i) => {
+              const cols = { gridTemplateColumns: `repeat(${perShelf}, minmax(0, 1fr))` };
+              return (
+                <section key={i} className="mb-9">
+                  {/* Covers stand on the plank (their feet sink into its top face). */}
+                  <div className="shelf-back z-[1] px-4 pt-6 sm:px-6">
+                    <div className={`${circus ? '' : '-mb-[6px]'} grid items-end gap-5`} style={cols}>
+                      {row.map((b, j) => (
+                        <div
+                          key={b.id}
+                          // At the circus each cover stands on the S-bent viaduct deck, at a playful tilt.
+                          style={circus ? { transform: `translateY(${(deckOffset((j + 0.5) / perShelf) + 2).toFixed(1)}px) rotate(${COVER_TILTS[(i + j) % COVER_TILTS.length]}deg)`, transformOrigin: '50% 100%' } : undefined}
+                        >
+                          <BookCover book={b} voiced={!!voicedIds?.has(b.id)} />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  {circus ? (
+                    <ViaductShelf />
+                  ) : (
+                    <div className="shelf-plank" aria-hidden="true">
+                      <PlankInk seed={i} />
+                    </div>
+                  )}
+                  <div className="mt-3 grid gap-5 px-4 sm:px-6" style={cols}>
                     {row.map((b) => (
-                      <BookCover key={b.id} book={b} voiced={!!voicedIds?.has(b.id)} />
+                      <BookCaption key={b.id} book={b} onMenu={setMenu} />
                     ))}
                   </div>
-                </div>
-                <div className="shelf-plank" aria-hidden="true">
-                  <PlankInk seed={i} />
-                </div>
-                <div className="mt-3 grid gap-5 px-4 sm:px-6" style={cols}>
-                  {row.map((b) => (
-                    <BookCaption key={b.id} book={b} onMenu={setMenu} />
-                  ))}
-                </div>
-              </section>
-            );
-          })}
+                </section>
+              );
+            })}
           </div>
-          <BookcaseFoot theme={theme} />
-          </>
         )}
       </main>
 

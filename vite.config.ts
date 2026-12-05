@@ -33,8 +33,9 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // App shell, fonts, pdf.js worker (.mjs), wasm decoders and standard fonts are precached.
-        globPatterns: ['**/*.{js,mjs,css,html,svg,png,ico,woff,woff2,wasm,pfb,ttf}'],
+        // App shell, fonts, theme paintings (themes/*.webp), pdf.js worker (.mjs), wasm
+        // decoders and standard fonts are precached, so every room works offline.
+        globPatterns: ['**/*.{js,mjs,css,html,svg,png,webp,ico,woff,woff2,wasm,pfb,ttf}'],
         globIgnores: ['pdfjs/cmaps/**', 'pdfjs/wasm/quickjs*'],
         maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
         navigateFallback: '/index.html',

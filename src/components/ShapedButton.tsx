@@ -2,13 +2,14 @@ import { useId, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { useTheme, type Theme } from '../lib/theme';
 import { useSize } from '../lib/useSize';
 import { Button } from './ui';
+import { SeussButton } from '../themes/circus/SeussButton';
 
 /**
  * The shelf's main actions as hand-made storybook objects instead of pills.
  * Each shape is drawn in SVG at the button's real size (so notches, corners and
  * pointer ends stay crisp at any width) behind an ordinary HTML label, and
  * changes with the room: picture books, brass plaques and ribbons in the Great
- * Green Room; tickets, pennants and a marquee at the circus; trail signposts
+ * Green Room; the circus has its own SeussButton (src/themes/circus); trail signposts
  * and an oak-leaf tag in the woods. Touch targets are at least 48px tall.
  */
 export type ShapeKind = 'import' | 'scan' | 'booksRead' | 'resume';
@@ -27,7 +28,6 @@ interface Design {
 }
 
 const GR = { ink: '#191714', red: '#c44332', redDark: '#8e2a1e', gold: '#e8ae34', cream: '#f6edd6', moon: '#f8f1dc', brick: '#c44332' };
-const CC = { ink: '#181512', red: '#d63a2c', teal: '#1a8691', gold: '#f2b728', ivory: '#fffdf7' };
 
 const f = (n: number) => n.toFixed(1);
 
@@ -103,113 +103,6 @@ const grHearth: Draw = (w, h) => {
   );
 };
 
-// ---- Circus McGurkus ------------------------------------------------------------------
-// 1950s print: flat litho color, a bold wobbly India-ink outline (#ink-border),
-// and a cross-hatched ink shadow offset 4px down and right.
-
-/** Cross-hatch pattern + offset shadow of `d`, drawn under the shape. */
-function HatchShadow({ d, id, dx = 4, dy = 4 }: { d: string; id: string; dx?: number; dy?: number }) {
-  return (
-    <>
-      <defs>
-        <pattern id={id} width="3.6" height="3.6" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
-          <rect width="1.7" height="3.6" fill={CC.ink} />
-        </pattern>
-      </defs>
-      <g transform={`translate(${dx} ${dy})`}>
-        <path d={d} fill={`url(#${id})`} />
-        <path d={d} fill="none" stroke={CC.ink} strokeWidth={1.4} strokeLinejoin="round" />
-      </g>
-    </>
-  );
-}
-
-/** Ticket outline with half-round side notches of radius r, inset by o. */
-function ticketPath(w: number, h: number, r: number, o: number) {
-  const m = h / 2;
-  return `M${f(o)} ${f(o)} H${f(w - o)} V${f(m - r)} A${r} ${r} 0 0 0 ${f(w - o)} ${f(m + r)} V${f(h - o)} H${f(o)} V${f(m + r)} A${r} ${r} 0 0 0 ${f(o)} ${f(m - r)} Z`;
-}
-
-/** A vermilion scalloped admission ticket with a dashed cream perforation border. */
-const ccTicket: Draw = (w, h, id) => {
-  const r = Math.max(6, h * 0.17);
-  const d = ticketPath(w, h, r, 1.5);
-  return (
-    <>
-      <HatchShadow d={d} id={id} />
-      <path d={d} fill={CC.red} filter="url(#gouache)" />
-      <path d={ticketPath(w, h, r + 4, 6)} fill="none" stroke={CC.ivory} strokeWidth={1.4} strokeDasharray="4 3" opacity={0.9} />
-      <path d={d} fill="none" stroke={CC.ink} strokeWidth={2.5} strokeLinejoin="round" filter="url(#ink-border)" />
-    </>
-  );
-};
-
-/** A marigold ringmaster's plaque with notched corners and a dashed inner ink line. */
-const ccPlaque: Draw = (w, h, id) => {
-  const d = notchedRect(w, h, 8, 1.5);
-  return (
-    <>
-      <HatchShadow d={d} id={id} />
-      <path d={d} fill={CC.gold} filter="url(#gouache)" />
-      <path d={notchedRect(w, h, 5, 6)} fill="none" stroke={CC.ink} strokeWidth={1.3} strokeDasharray="4 3" />
-      <circle cx={12} cy={h / 2} r={1.8} fill={CC.ink} />
-      <circle cx={w - 12} cy={h / 2} r={1.8} fill={CC.ink} />
-      <path d={d} fill="none" stroke={CC.ink} strokeWidth={2.5} strokeLinejoin="round" filter="url(#ink-border)" />
-    </>
-  );
-};
-
-/** A striped teal-and-cream big-top pennant on a curved flagpole. */
-const ccPennant: Draw = (w, h, id) => {
-  const x0 = 9;
-  const d = `M${x0} 1.5 Q${f(w * 0.55)} ${f(h * 0.16)} ${f(w - 1.5)} ${f(h / 2)} Q${f(w * 0.55)} ${f(h * 0.84)} ${x0} ${f(h - 1.5)} Z`;
-  const stripes: ReactNode[] = [];
-  for (let x = x0, k = 0; x < w; x += 13, k++) if (k % 2) stripes.push(<rect key={x} x={x} y={0} width={13} height={h} fill={CC.ivory} />);
-  return (
-    <>
-      <HatchShadow d={d} id={id} />
-      <clipPath id={`${id}-clip`}>
-        <path d={d} />
-      </clipPath>
-      <g clipPath={`url(#${id}-clip)`}>
-        <rect x={0} y={0} width={w} height={h} fill={CC.teal} filter="url(#gouache)" />
-        {stripes}
-        {/* an ivory name panel so the label reads cleanly over the stripes */}
-        <rect x={x0 + 4} y={f(h * 0.22)} width={f(Math.max(10, w - h * 0.8 + 4 - x0))} height={f(h * 0.56)} rx={4} fill={CC.ivory} stroke={CC.ink} strokeWidth={1.8} />
-      </g>
-      <path d={d} fill="none" stroke={CC.ink} strokeWidth={2.5} strokeLinejoin="round" filter="url(#ink-border)" />
-      {/* the curved flagpole and its gold finial */}
-      <path d={`M5 -7 Q2 ${f(h * 0.5)} 5.5 ${f(h + 5)}`} stroke={CC.ink} strokeWidth={3.4} fill="none" strokeLinecap="round" />
-      <circle cx={5} cy={-8} r={3.6} fill={CC.gold} stroke={CC.ink} strokeWidth={1.5} />
-    </>
-  );
-};
-
-/** A bold many-pointed starburst badge in vermilion with a golden inner ring. */
-const ccStarburst: Draw = (w, h, id) => {
-  const cx = w / 2, cy = h / 2;
-  const n = Math.max(14, Math.round((w + h) / 9));
-  const pts: string[] = [];
-  for (let i = 0; i < n * 2; i++) {
-    const a = (Math.PI * i) / n - Math.PI / 2;
-    const out = i % 2 === 0;
-    const jitter = out ? (i % 4 === 0 ? 1 : 0.86) : 1;
-    const rx = (out ? w / 2 - 1 : w / 2 - 8) * jitter;
-    const ry = (out ? h / 2 - 1 : h / 2 - 7) * jitter;
-    pts.push(`${f(cx + Math.cos(a) * rx)},${f(cy + Math.sin(a) * ry)}`);
-  }
-  const d = `M${pts.join(' L')} Z`;
-  return (
-    <>
-      <HatchShadow d={d} id={id} />
-      <path d={d} fill={CC.red} filter="url(#gouache)" />
-      <ellipse cx={cx} cy={cy} rx={w / 2 - 12} ry={h / 2 - 10} fill="none" stroke={CC.gold} strokeWidth={3} />
-      <ellipse cx={cx} cy={cy} rx={w / 2 - 12} ry={h / 2 - 10} fill="none" stroke={CC.ink} strokeWidth={0.8} strokeDasharray="2 3" />
-      <path d={d} fill="none" stroke={CC.ink} strokeWidth={2.5} strokeLinejoin="round" filter="url(#ink-border)" />
-    </>
-  );
-};
-
 // ---- Shire Meadow & Midnight Woods ----------------------------------------------------
 
 /** A carved wooden trail signpost with grain lines, nails and an angled pointer end. */
@@ -267,16 +160,6 @@ const DESIGNS: Partial<Record<Theme, Partial<Record<ShapeKind, Design>>>> = {
     booksRead: { draw: grRibbon, text: 'text-[#191714] -translate-y-[3px]', pad: () => ({ left: 14, right: 22 }) },
     resume: { draw: grHearth, text: 'text-[#f8f1dc]', pad: () => ({ left: 20, right: 20 }), className: 'drop-shadow-[0_0_12px_rgba(232,174,52,0.45)]' },
   },
-  circus: {
-    import: { draw: ccTicket, text: 'text-[#fffdf7]', pad: () => ({ left: 17, right: 17 }), tilt: -1.5 },
-    scan: { draw: ccPlaque, text: 'text-[#181512]', pad: () => ({ left: 17, right: 17 }), tilt: 1.2 },
-    booksRead: {
-      draw: ccPennant,
-      text: 'text-[#181512]',
-      pad: (h) => ({ left: 18, right: h * 0.8 }),
-    },
-    resume: { draw: ccStarburst, text: 'text-[#fffdf7] text-base', pad: () => ({ left: 30, right: 30 }), className: 'min-h-[58px]', textShadow: '1px 1px 0 rgba(24,21,18,0.55)' },
-  },
   sunlit: {
     import: { draw: woodSign('left', false), text: 'text-[#faf4e6]', pad: (h) => ({ left: h * 0.42 + 6, right: 16 }), textShadow: '0 1px 0 rgba(40,24,10,0.6)' },
     scan: { draw: woodSign('right', false), text: 'text-[#faf4e6]', pad: (h) => ({ left: 16, right: h * 0.42 + 6 }), textShadow: '0 1px 0 rgba(40,24,10,0.6)' },
@@ -301,6 +184,14 @@ export function ShapedButton({ kind, icon, fallback = 'soft', className = '', ch
   const design = DESIGNS[theme]?.[kind];
   const [ref, { w, h }] = useSize<HTMLButtonElement>();
   const uid = `sb${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+  if (theme === 'circus') {
+    // Circus McGurkus draws its own hand-plotted Seussian silhouettes.
+    return (
+      <SeussButton kind={kind} icon={icon} className={className} style={style} {...rest}>
+        {children}
+      </SeussButton>
+    );
+  }
   if (!design) {
     return (
       <Button variant={fallback} icon={icon} className={`!min-h-12 ${className}`} style={style} {...rest}>

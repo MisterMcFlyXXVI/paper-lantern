@@ -37,8 +37,10 @@
   --gr-cream: #f6edd6;
   --gr-red: #c44332;
   --gr-gold: #e8ae34;
-  --gr-oak: #b8803a;
-  --gr-oak-dark: #8a5a22;
+  --gr-oak: #c98c36;
+  --gr-oak-light: #dba552;
+  --gr-oak-dark: #a8722a;
+  --gr-line: #161412;
 
   --card-surface: #17243e;
   --card-text: #f8f1dc;
@@ -60,26 +62,8 @@
   --grain-opacity: 0.14;
 }
 
-/* The wall: velvety brushed gouache, a warm lamp glow, deeper green below. */
-:root[data-theme='greenroom'] .storybook-bg {
-  background-color: #1e5e3b;
-  background-image:
-    radial-gradient(55% 38% at 82% 6%, rgba(42, 115, 73, 0.95), rgba(42, 115, 73, 0) 70%),
-    radial-gradient(45% 30% at 88% 4%, rgba(235, 178, 56, 0.1), rgba(235, 178, 56, 0) 70%),
-    radial-gradient(70% 40% at 10% 30%, rgba(42, 115, 73, 0.5), rgba(42, 115, 73, 0) 70%),
-    repeating-linear-gradient(97deg, rgba(22, 71, 44, 0) 0 38px, rgba(22, 71, 44, 0.16) 38px 41px, rgba(22, 71, 44, 0) 41px 83px),
-    radial-gradient(140% 70% at 50% 115%, #16472c 20%, rgba(22, 71, 44, 0) 75%),
-    var(--pigment, none);
-  background-size: auto, auto, auto, auto, auto, 256px 256px;
-}
+/* The wall is the painted room (.room-art, below); the status bar stays clear. */
 :root[data-theme='greenroom'] .status-beam { display: none; }
-
-:root[data-theme='greenroom'] .app-header {
-  background-color: rgba(26, 84, 52, 0.94);
-  border-bottom: 2px solid var(--gr-ink);
-  box-shadow: inset 0 -4px 0 -2px rgba(232, 174, 52, 0.35), 0 6px 14px rgba(6, 22, 12, 0.3);
-}
-:root[data-theme='greenroom'] .app-header .ink-rule-line { display: none; }
 
 /* Cards and sheets: a bold ink frame with a golden hairline inside it. */
 :root[data-theme='greenroom'] .paper-card:not(.scope-dark *)::after {
@@ -101,36 +85,37 @@
 :root[data-theme='greenroom'] .wash-danger:not(.scope-dark *) { color: #f8f1dc; background-color: #9e2f23; }
 :root[data-theme='greenroom'] .wash-progress { background-image: none; background-color: #ebb238; box-shadow: 0 0 6px rgba(235, 178, 56, 0.4); }
 
-/* Continue Reading: a bedroom window onto the night sky. */
+/* Continue Reading: a deep Midnight Window Indigo window, mullioned side lights
+   (GreenRoomWindow), moonlight-cream lettering. */
 :root[data-theme='greenroom'] .continue-card {
-  border-radius: 5px;
-  border: 11px solid #6b4422;
-  border-top-color: #7a4f28;
-  border-bottom-color: #5a381b;
-  padding-left: 40px;
-  padding-right: 40px;
+  border-radius: 4px;
+  border: 10px solid #17243e;
+  padding-left: 42px;
+  padding-right: 42px;
   margin-bottom: 2.25rem;
-  background-image: linear-gradient(180deg, #1a2a48 0%, #17243e 55%, #141f35 100%);
+  color: #f8f1dc;
+  background-image: linear-gradient(180deg, #24375e 0%, #1c2c4d 55%, #17243e 100%);
   box-shadow:
-    0 0 0 2px var(--gr-ink),
-    inset 0 0 0 2px var(--gr-ink),
-    inset 0 0 0 4px rgba(232, 174, 52, 0.28),
-    0 12px 24px rgba(6, 22, 12, 0.4);
+    0 0 0 2px var(--gr-line),
+    inset 0 0 0 2px var(--gr-line),
+    inset 0 0 0 4px rgba(232, 174, 52, 0.3),
+    0 12px 24px rgba(6, 22, 12, 0.45);
 }
 :root[data-theme='greenroom'] .continue-card::after { display: none; }
 
-/* The bookcase built into the wall: crown molding, oak stiles, a plinth. */
+/* The bookcase built into the wall: honey-oak crown, stiles, planks and plinth,
+   every edge inked 2px #161412; the painted wall shows faintly through the back. */
 :root[data-theme='greenroom'] .bookcase {
   position: relative;
-  margin: 46px 8px 0;
+  margin: 46px 8px 2.5rem;
   padding: 18px 12px 4px;
-  background-color: #174a2e;
+  background-color: rgba(14, 52, 30, 0.72);
   background-image:
     linear-gradient(180deg, rgba(6, 26, 14, 0.45), rgba(6, 26, 14, 0) 40px),
     repeating-linear-gradient(90deg, rgba(0, 0, 0, 0) 0 46px, rgba(6, 26, 14, 0.18) 46px 48px);
   border-left: 14px solid var(--gr-oak);
   border-right: 14px solid var(--gr-oak);
-  box-shadow: -2px 0 0 var(--gr-ink), 2px 0 0 var(--gr-ink), inset 2px 0 0 var(--gr-ink), inset -2px 0 0 var(--gr-ink), 0 18px 30px rgba(6, 22, 12, 0.35);
+  box-shadow: -2px 0 0 var(--gr-line), 2px 0 0 var(--gr-line), inset 2px 0 0 var(--gr-line), inset -2px 0 0 var(--gr-line), 0 18px 30px rgba(6, 22, 12, 0.35);
 }
 :root[data-theme='greenroom'] .bookcase::before {
   content: '';
@@ -139,16 +124,15 @@
   right: -28px;
   top: -40px;
   height: 40px;
-  border: 2px solid var(--gr-ink);
+  border: 2px solid var(--gr-line);
   border-radius: 5px 5px 2px 2px;
   background-image:
     linear-gradient(180deg,
-      #e0ad55 0 7px, var(--gr-ink) 7px 8.5px,
-      #c18a3e 8.5px 12px, #8a5a22 12px 22px, #b8803a 22px 26px, var(--gr-ink) 26px 27.5px,
-      #d39d4a 27.5px 31px, var(--gr-ink) 31px 32.5px,
-      #a06a2c 32.5px 100%),
+      #e8b866 0 7px, var(--gr-line) 7px 9px,
+      var(--gr-oak-light) 9px 12px, var(--gr-oak-dark) 12px 22px, var(--gr-oak) 22px 26px, var(--gr-line) 26px 28px,
+      var(--gr-oak-light) 28px 31px, var(--gr-line) 31px 33px,
+      var(--gr-oak) 33px 100%),
     var(--wood-grain, none);
-  background-blend-mode: normal;
   background-size: 100% 100%, 512px 64px;
   box-shadow: 0 6px 10px rgba(6, 22, 12, 0.35);
 }
@@ -159,9 +143,9 @@
   right: -20px;
   bottom: -16px;
   height: 16px;
-  border: 2px solid var(--gr-ink);
+  border: 2px solid var(--gr-line);
   border-radius: 2px 2px 4px 4px;
-  background: linear-gradient(180deg, #c18a3e 0 5px, #8a5a22 5px 100%);
+  background: linear-gradient(180deg, var(--gr-oak-light) 0 5px, var(--gr-oak) 5px 100%);
 }
 :root[data-theme='greenroom'] .bookcase .shelf-back {
   border-radius: 0;
@@ -169,23 +153,23 @@
   box-shadow: none;
 }
 :root[data-theme='greenroom'] .bookcase .shelf-back::before { display: none; }
+/* Honey-oak plank: lit top face, rounded nose, front face; inked all round. */
 :root[data-theme='greenroom'] .shelf-plank {
   margin: 0 -12px;
-  background-color: var(--gr-oak-dark);
+  background-color: var(--gr-oak);
   background-image:
     linear-gradient(180deg,
-      rgba(90, 50, 10, 0.25) 0px,
-      rgba(255, 236, 180, 0.18) 5px,
-      rgba(255, 236, 180, 0.26) 11px,
-      rgba(255, 240, 196, 0.6) 12px,
-      rgba(255, 240, 196, 0.12) 14px,
+      rgba(90, 50, 10, 0.2) 0px,
+      rgba(255, 236, 180, 0.16) 5px,
+      rgba(255, 236, 180, 0.24) 11px,
+      rgba(255, 240, 196, 0.55) 12px,
+      rgba(255, 240, 196, 0.1) 14px,
       rgba(0, 0, 0, 0) 16px,
-      rgba(60, 30, 6, 0.1) 22px,
-      rgba(60, 30, 6, 0.3) 100%),
+      rgba(60, 30, 6, 0.08) 22px,
+      rgba(60, 30, 6, 0.24) 100%),
     var(--wood-grain, none),
-    linear-gradient(180deg, #d09a48 0px, #d09a48 12px, #a46f2a 12px, #a46f2a 100%);
-  border-top: 2px solid var(--gr-ink);
-  border-bottom: 2px solid var(--gr-ink);
+    linear-gradient(180deg, var(--gr-oak-light) 0px, var(--gr-oak-light) 12px, var(--gr-oak) 12px, var(--gr-oak) 100%);
+  border: 2px solid var(--gr-line);
   border-radius: 0;
   box-shadow: 0 8px 12px rgba(6, 22, 12, 0.35);
 }
@@ -194,10 +178,12 @@
 }
 
 /* =============================================================================
-   Circus McGurkus: a 1950s offset-lithograph picture book. Flat print colors
-   (vermilion, peacock teal, marigold) on vanilla newsprint, bold uneven
-   India-ink outlines, cross-hatched ink shadows, ink-and-wash starbursts.
-   Every surface pairs with India ink or cream ink; no gray text on cream.
+   Circus McGurkus: a 1950s picture book. The painted backdrop (wild striped
+   towers, onion domes, brass horns) frames the page; the interface sits in its
+   open center and repeats its language: lopsided cubic-Bezier silhouettes,
+   double-inked outlines, cross-hatched ink shadows (src/themes/circus).
+   Strict print pairs: vermilion and peacock teal carry cream ink (#FFFDF7);
+   marigold and ivory carry India ink (#181512). No gray text on cream.
    ============================================================================= */
 
 :root[data-theme='circus'] {
@@ -224,8 +210,6 @@
   --cc-teal: #1a8691;
   --cc-gold: #f2b728;
   --cc-ivory: #fffdf7;
-  /* Cross-hatched ink, for shadows. */
-  --cc-hatch: repeating-linear-gradient(-45deg, #181512 0 1.6px, rgba(24, 21, 18, 0) 1.6px 3.6px);
 
   --card-surface: #fffdf7;
   --card-text: #181512;
@@ -243,47 +227,30 @@
   --berry-wash: rgba(214, 58, 44, 0.7);
   --glow: rgb(242, 183, 40);
   --card-shadow: 4px 4px 0 #181512;
-  /* Paper grain and halftone over the newsprint. */
   --grain-blend: multiply;
   --grain-opacity: 0.06;
 }
 
-/* Vanilla newsprint: halftone dots, faint ink-and-wash starbursts and swirls. */
-:root[data-theme='circus'] .storybook-bg {
-  background-color: #faf0d7;
-  background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420' viewBox='0 0 420 420'%3E %3Cg opacity='0.5'%3E %3Cpolygon points='103.3,86.8 81.9,87.3 91.2,106.6 74.5,93.3 69.1,114.0 64.9,93.0 47.5,105.5 57.7,86.7 36.4,85.0 56.3,77.2 41.0,62.3 61.3,69.0 59.2,47.8 70.4,66.0 82.4,48.4 79.3,69.5 99.9,63.8 83.8,77.9' fill='%23F2B728' fill-opacity='0.16' stroke='%23181512' stroke-opacity='0.16' stroke-width='1.4' stroke-linejoin='round'/%3E %3Cpolygon points='352.8,262.5 336.4,258.9 334.5,275.6 327.0,260.6 312.8,269.5 319.9,254.3 304.0,248.7 320.3,244.7 314.9,228.9 328.1,239.2 337.1,225.0 337.3,241.8 354.0,239.9 341.0,250.6' fill='%23D63A2C' fill-opacity='0.1' stroke='%23181512' stroke-opacity='0.15' stroke-width='1.3' stroke-linejoin='round'/%3E %3Cpath d='M250 70 c 18 -14 40 -6 38 12 c -2 14 -20 16 -24 6 c -3 -8 6 -12 10 -7' fill='none' stroke='%23181512' stroke-opacity='0.16' stroke-width='1.5' stroke-linecap='round'/%3E %3Cpath d='M60 300 c 10 -20 36 -22 44 -6 c 6 12 -6 24 -16 18 c -7 -4 -4 -14 3 -12' fill='none' stroke='%231A8691' stroke-opacity='0.2' stroke-width='1.6' stroke-linecap='round'/%3E %3Cpath d='M170 200 q 14 -10 28 0 t 28 0 t 28 0' fill='none' stroke='%23181512' stroke-opacity='0.12' stroke-width='1.3' stroke-dasharray='4 5' stroke-linecap='round'/%3E %3Ccircle cx='370' cy='60' r='3' fill='%23181512' fill-opacity='0.14'/%3E%3Ccircle cx='150' cy='370' r='2.4' fill='%23181512' fill-opacity='0.14'/%3E %3Cpolygon points='209.0,350.0 203.2,352.4 202.8,358.6 198.8,353.8 192.7,355.3 196.0,350.0 192.7,344.7 198.8,346.2 202.8,341.4 203.2,347.6' fill='%23F2B728' fill-opacity='0.3' stroke='%23181512' stroke-opacity='0.2' stroke-width='1'/%3E %3C/g%3E%3C/svg%3E"),
-    radial-gradient(rgba(24, 21, 18, 0.07) 0.9px, rgba(24, 21, 18, 0) 1.3px),
-    radial-gradient(60% 40% at 90% 0%, rgba(242, 183, 40, 0.14), rgba(242, 183, 40, 0) 70%),
-    radial-gradient(60% 45% at 0% 100%, rgba(214, 58, 44, 0.07), rgba(214, 58, 44, 0) 70%);
-  background-size: 420px 420px, 5px 5px, auto, auto;
-}
 :root[data-theme='circus'] .status-beam {
   background-color: #b8301f;
   background-image: repeating-linear-gradient(90deg, rgba(255, 253, 247, 0) 0 18px, rgba(255, 253, 247, 0.22) 18px 36px);
 }
-:root[data-theme='circus'] .app-header {
-  background-color: rgba(250, 240, 215, 0.96);
-  border-bottom: 2.5px solid var(--cc-ink);
-  box-shadow: 0 3px 0 rgba(24, 21, 18, 0.12);
-}
-:root[data-theme='circus'] .app-header .ink-rule-line { display: none; }
 
-/* Cards: crisp ivory stage cards, a bold uneven ink outline, an offset ink shadow. */
+/* Cards and sheets: crisp ivory, a bold uneven ink outline, an offset ink shadow. */
 :root[data-theme='circus'] .paper-card:not(.scope-dark *) {
-  border-radius: 10px 14px 11px 13px / 13px 10px 14px 11px;
+  border-radius: 10px 16px 11px 14px / 14px 10px 16px 11px;
 }
 :root[data-theme='circus'] .paper-card:not(.scope-dark *)::after {
   border: 2.5px solid var(--cc-ink);
 }
 
-/* Ordinary buttons elsewhere: flat print color, inked edge, offset shadow. */
+/* Every other button: a lopsided print-color plaque, inked edge, offset ink shadow. */
 :root[data-theme='circus'] :is(.wash-primary, .wash-accent, .wash-soft, .wash-danger):not(.scope-dark *) {
   background-image: none;
   border: 2.5px solid var(--cc-ink);
-  box-shadow: 3px 3px 0 var(--cc-ink);
+  box-shadow: 4px 4px 0 var(--cc-ink);
   text-shadow: none;
-  border-radius: 9px 12px 10px 11px / 11px 9px 12px 10px;
+  border-radius: 8px 16px 9px 14px / 14px 8px 16px 9px;
 }
 :root[data-theme='circus'] .wash-primary:not(.scope-dark *) { color: var(--cc-ivory); background-color: var(--cc-red); }
 :root[data-theme='circus'] .wash-accent:not(.scope-dark *) { color: var(--cc-ink); background-color: var(--cc-gold); }
@@ -291,123 +258,26 @@
 :root[data-theme='circus'] .wash-danger:not(.scope-dark *) { color: var(--cc-ivory); background-color: #a92b20; }
 :root[data-theme='circus'] .wash-progress { background-image: repeating-linear-gradient(135deg, #1a8691 0 6px, #24a2ae 6px 12px); box-shadow: none; }
 
-/* Filter tabs: tilted parade placards hung from a rope. */
-:root[data-theme='circus'] .filter-bar.filter-bar {
-  background: none;
-  box-shadow: none;
-  padding: 0;
-}
-:root[data-theme='circus'] .filter-bar.filter-bar::before { display: none; }
-:root[data-theme='circus'] .filter-bar.filter-bar::after {
-  inset: 7px -6px auto;
-  height: 4px;
-  border: none;
-  border-radius: 2px;
-  filter: none;
-  background: repeating-linear-gradient(60deg, #181512 0 1.6px, #c9a15c 1.6px 4.6px);
-  box-shadow: 0 1px 0 rgba(24, 21, 18, 0.3);
-}
-:root[data-theme='circus'] .filter-row { padding: 16px 8px 12px; gap: 12px; }
-:root[data-theme='circus'] .filter-tab.filter-tab:not(.scope-dark *) {
-  position: relative;
-  margin-top: 4px;
-  border: 2.5px solid var(--cc-ink);
-  border-radius: 4px 7px 5px 6px / 6px 4px 7px 5px;
-  box-shadow: 3px 3px 0 var(--cc-ink);
-  font-weight: 700;
-  letter-spacing: 0.01em;
-  transform: rotate(-2.4deg);
-}
-:root[data-theme='circus'] .filter-tab:nth-child(2n).filter-tab { transform: rotate(2deg); }
-:root[data-theme='circus'] .filter-tab:nth-child(3n).filter-tab { transform: rotate(-1deg); }
-:root[data-theme='circus'] .filter-tab.wash-soft:nth-child(2n):not(.scope-dark *) { background-color: var(--cc-gold); }
-:root[data-theme='circus'] .filter-tab.wash-soft:nth-child(4n):not(.scope-dark *) { background-color: var(--cc-teal); color: var(--cc-ivory); }
-/* The cord each placard hangs from. */
-:root[data-theme='circus'] .filter-tab::before {
-  content: '';
-  position: absolute;
-  top: -14px;
-  left: 50%;
-  width: 2px;
-  height: 12px;
-  background: var(--cc-ink);
-  border-radius: 1px;
-}
-
-/* Continue Reading: a grand ringmaster's stage sign between striped posts. The
-   ivory board is painted on ::before so a cross-hatched ink shadow can sit
-   behind it (.hatch-shadow, from ThemeFrames). */
+/* Continue Reading sits inside the proscenium arch (Proscenium paints the board). */
 :root[data-theme='circus'] .continue-card {
-  margin: 2.6rem 18px 2.25rem;
-  padding-left: 22px;
-  padding-right: 22px;
+  margin: 2.6rem 10px 2.4rem;
+  padding: 34px 30px 24px 26px;
   background-color: transparent;
   box-shadow: none;
 }
-:root[data-theme='circus'] .continue-card::before {
-  background: var(--cc-ivory);
-}
-:root[data-theme='circus'] .continue-card .bookplate-rule {
-  inset: 7px;
-  border: 1.5px dashed var(--cc-ink);
-  filter: none;
-  opacity: 0.55;
-}
-.hatch-shadow {
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-  border-radius: inherit;
-  transform: translate(5px, 5px);
-  background: var(--cc-hatch);
-  border: 2px solid var(--cc-ink);
-  pointer-events: none;
-}
+:root[data-theme='circus'] .continue-card::before,
+:root[data-theme='circus'] .continue-card::after,
+:root[data-theme='circus'] .continue-card .bookplate-rule { display: none; }
 
-/* The shelves sit under the big top. */
-:root[data-theme='circus'] .bookcase {
-  position: relative;
-  margin: 92px 6px 0;
-  padding: 18px 14px 8px;
-  background-color: #fff8e6;
-  background-image: repeating-linear-gradient(90deg, rgba(214, 58, 44, 0) 0 30px, rgba(214, 58, 44, 0.06) 30px 60px);
-  border: 2.5px solid var(--cc-ink);
-  border-top: none;
-  border-radius: 0 0 12px 14px;
-  box-shadow: 5px 5px 0 var(--cc-ink);
-}
+/* The shelves are viaducts (ViaductShelf): no case, no alcove behind the books. */
+:root[data-theme='circus'] .bookcase { margin-top: 1.5rem; }
 :root[data-theme='circus'] .bookcase .shelf-back {
   border-radius: 0;
   background: none;
   box-shadow: none;
 }
 :root[data-theme='circus'] .bookcase .shelf-back::before { display: none; }
-/* Painted circus-wagon shelf: marigold top, peacock-teal front, scrollwork ends. */
-:root[data-theme='circus'] .shelf-plank {
-  margin: 0 -8px;
-  height: 30px;
-  background-color: var(--cc-teal);
-  background-image:
-    linear-gradient(180deg, #f2b728 0 10px, var(--cc-ink) 10px 12.5px, rgba(0, 0, 0, 0) 12.5px),
-    linear-gradient(180deg, rgba(0, 0, 0, 0) 0 15px, rgba(255, 253, 247, 0.9) 15px 16.5px, rgba(0, 0, 0, 0) 16.5px 25px, rgba(255, 253, 247, 0.5) 25px 26px, rgba(0, 0, 0, 0) 26px);
-  border: 2.5px solid var(--cc-ink);
-  border-radius: 3px 5px 4px 6px;
-  box-shadow: 4px 4px 0 var(--cc-ink);
-}
-:root[data-theme='circus'] .shelf-plank::before,
-:root[data-theme='circus'] .shelf-plank::after {
-  content: '';
-  position: absolute;
-  bottom: 1px;
-  width: 40px;
-  height: 16px;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='16' viewBox='0 0 40 16'%3E%3Cpath d='M3 13 C 3 4, 14 2, 18 7 C 21 11, 15 14, 12 11 C 10 9, 13 7, 15 8 M18 7 C 24 3, 32 4, 37 8' fill='none' stroke='%23F2B728' stroke-width='1.8' stroke-linecap='round'/%3E%3Cpath d='M3 13 C 3 4, 14 2, 18 7 C 21 11, 15 14, 12 11 C 10 9, 13 7, 15 8 M18 7 C 24 3, 32 4, 37 8' fill='none' stroke='%23181512' stroke-width='0.6' stroke-linecap='round'/%3E%3Ccircle cx='37' cy='8' r='1.6' fill='%23FFFDF7' stroke='%23181512' stroke-width='0.6'/%3E%3C/svg%3E") no-repeat;
-  pointer-events: none;
-}
-:root[data-theme='circus'] .shelf-plank::before { left: 4px; }
-:root[data-theme='circus'] .shelf-plank::after { right: 4px; transform: scaleX(-1); }
-:root[data-theme='circus'] .plank-ink { display: none; }
-/* Crisp contact shadow under each cover. */
+/* Crisp ink contact shadow under each cover. */
 :root[data-theme='circus'] .book-standing::after {
   left: 6%;
   right: -4%;
@@ -417,6 +287,101 @@
   border-radius: 50%;
   background: rgba(24, 21, 18, 0.55);
 }
+/* Captions on little ivory name plates, so they read over the busy painting. */
+:root[data-theme='circus'] .book-caption {
+  padding: 7px 4px 6px 9px;
+  background: var(--cc-ivory);
+  border: 2px solid var(--cc-ink);
+  border-radius: 6px 12px 7px 10px / 10px 6px 12px 7px;
+  box-shadow: 3px 3px 0 var(--cc-ink);
+}
+:root[data-theme='circus'] .book-caption button { margin: -4px -2px 0 0; }
+/* Long titles wrap inside the arch rather than trailing off. */
+:root[data-theme='circus'] .continue-card h2 {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  line-height: 1.2;
+}
+/* Each cover in a crisp ink outline, like the printed plates. */
+:root[data-theme='circus'] .book-standing > button:first-child {
+  outline: 2.5px solid var(--cc-ink);
+  box-shadow: 4px 4px 0 var(--cc-ink);
+}
+
+/* =============================================================================
+   Painted rooms: Circus McGurkus and the Great Green Room hang a painting
+   behind the interface (portrait art on portrait screens, landscape art on
+   landscape screens). It is a fixed layer the size of the screen, so the art
+   stays put while the shelf scrolls, as with background-attachment: fixed
+   (which iOS Safari ignores). The interface keeps to the painting's open center
+   through --art-gutter, worked out from where each painting's border art ends.
+   ============================================================================= */
+
+.room-art { display: none; }
+:root:is([data-theme='circus'], [data-theme='greenroom']) .room-art {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background-color: var(--color-espresso);
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-position: center;
+}
+:root[data-theme='circus'] .room-art { background-image: url('/themes/circus-bg-landscape.webp'); }
+:root[data-theme='greenroom'] .room-art { background-image: url('/themes/greenroom-bg-landscape.webp'); }
+@media (orientation: portrait) {
+  :root[data-theme='circus'] .room-art { background-image: url('/themes/circus-bg-portrait.webp'); }
+  :root[data-theme='greenroom'] .room-art { background-image: url('/themes/greenroom-bg-portrait.webp'); }
+}
+
+/* The page itself is see-through so the painting shows. */
+:root:is([data-theme='circus'], [data-theme='greenroom']) .storybook-bg {
+  background: transparent;
+}
+
+/*
+ * Gutters. --art-edge is where a painting's side border art ends on this
+ * screen: the border is 28% (portrait art) or 26% (landscape art) of the
+ * painting, which `cover` scales and crops to the screen. Where that leaves at
+ * least ~640px between the borders (tablets, desktops) the interface keeps
+ * clear of the border art entirely; on narrow phones it keeps clear of at
+ * least the outer 60% of it, so cards stay usably wide.
+ */
+:root:is([data-theme='circus'], [data-theme='greenroom']) {
+  --art-gutter: 1rem;
+}
+@media (orientation: landscape) {
+  :root:is([data-theme='circus'], [data-theme='greenroom']) {
+    --art-edge: min(26vw, 50vw - 43vh);
+    --art-gutter: max(1rem, min(var(--art-edge), max(var(--art-edge) * 0.6, 50vw - 320px)));
+  }
+}
+@media (orientation: portrait) {
+  :root[data-theme='circus'] {
+    --art-edge: min(28vw, 50vw - 12.3vh);
+    --art-gutter: max(1rem, min(var(--art-edge), max(var(--art-edge) * 0.6, 50vw - 320px)));
+  }
+}
+:root:is([data-theme='circus'], [data-theme='greenroom']) .art-gutter {
+  max-width: none;
+  padding-left: max(var(--sal), var(--art-gutter));
+  padding-right: max(var(--sar), var(--art-gutter));
+}
+
+/* The header rides on the painting (no bar across the art) and scrolls away. */
+:root:is([data-theme='circus'], [data-theme='greenroom']) .app-header {
+  position: relative;
+  background: none;
+  border: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+:root:is([data-theme='circus'], [data-theme='greenroom']) .app-header .ink-rule-line { display: none; }
 
 /* ---- Theme art animation --------------------------------------------------------- */
 

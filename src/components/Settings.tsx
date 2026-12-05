@@ -32,18 +32,18 @@ export function Settings() {
   return (
     <div className="h-dvh-full storybook-bg overflow-y-auto">
       <header className="app-header sticky top-0 z-10 bg-espresso/85 pt-safe backdrop-blur">
-        <div className="px-safe mx-auto flex max-w-2xl items-center gap-2 py-2">
+        <div className="px-safe art-gutter mx-auto flex max-w-2xl items-center gap-2 py-2">
           <IconButton label="Back to shelf" onClick={() => navigate({ name: 'shelf' })}>
             <IconBack />
           </IconButton>
           <h1 className="font-serif text-2xl">Settings</h1>
         </div>
-        <div className="ink-rule-line px-safe mx-auto max-w-2xl">
+        <div className="ink-rule-line px-safe art-gutter mx-auto max-w-2xl">
           <InkRule />
         </div>
       </header>
 
-      <main className="px-safe mx-auto grid max-w-2xl gap-6 pb-safe pt-2">
+      <main className="px-safe art-gutter mx-auto grid max-w-2xl gap-6 pb-safe pt-2">
         {msg && <p className="rounded-xl bg-amber/15 p-3 text-sm text-amber">{msg}</p>}
 
         <section className="paper-card p-5">

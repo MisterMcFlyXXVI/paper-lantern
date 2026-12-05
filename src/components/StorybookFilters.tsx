@@ -10,7 +10,8 @@ import { useEffect } from 'react';
  *   that lie over any color without blend modes (safe on every browser);
  * - renders the hidden SVG filter definitions used by hand-inked frames
  *   (#ink-border), deckled paper edges (#deckle), watercolor spots
- *   (#wash-bleed) and glowing fireflies (#firefly-glow).
+ *   (#wash-bleed), glowing fireflies (#firefly-glow) and the circus pen
+ *   wobble (#pen-wobble).
  */
 export function StorybookFilters() {
   useEffect(() => {
@@ -22,6 +23,11 @@ export function StorybookFilters() {
         <filter id="ink-border" x="-4%" y="-4%" width="108%" height="108%">
           <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="11" result="noise" />
           <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.5" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+        {/* Pen wobble for Circus McGurkus ink outlines (applied to border paths only, never to text). */}
+        <filter id="pen-wobble" x="-6%" y="-6%" width="112%" height="112%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="2" seed="5" result="noise" />
+          <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.2" xChannelSelector="R" yChannelSelector="G" />
         </filter>
         <filter id="deckle" x="-3%" y="-3%" width="106%" height="106%">
           <feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="2" seed="3" result="noise" />

@@ -22,6 +22,8 @@ export default function App() {
   return (
     <>
       <StorybookFilters />
+      {/* The painted room behind the interface (Circus McGurkus and the Great Green Room only). */}
+      {paper && <div className="room-art" aria-hidden="true" />}
       {paper && <div className="paper-grain-bg" aria-hidden="true" />}
       {paper && <div className="status-beam" aria-hidden="true" />}
       {route.name === 'shelf' && <Bookshelf />}
