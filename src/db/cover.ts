@@ -3,7 +3,8 @@
  * the book. The cover is stored as a small JPEG (like the automatic one), with
  * its own aspect ratio, so the shelf shows it at its true shape.
  */
-import { db, getPages } from './db';
+import { getPages } from './db';
+import { freshBlob, patchBook } from './safeBlobs';
 import { closeSource, loadBitmap, makeThumbnail, sourceSize } from '../lib/image';
 
 /** Covers are a little larger than page thumbnails: they also fill the Continue Reading card. */
@@ -29,7 +30,7 @@ async function toCover(blob: Blob): Promise<{ coverBlob: Blob; aspectRatio: numb
 /** Use an uploaded picture (a photo of the real cover, say) as the shelf cover. */
 export async function setCoverFromImage(bookId: string, file: Blob) {
   const cover = await toCover(file);
-  await db.books.update(bookId, { ...cover, customCover: true, updatedAt: Date.now() });
+  await patchBook(bookId, { ...cover, customCover: true, updatedAt: Date.now() });
 }
 
 /** Use one of the book's own pages as the shelf cover. Page 1 goes back to automatic. */
@@ -37,7 +38,7 @@ export async function setCoverFromPage(bookId: string, pageId: string) {
   const pages = await getPages(bookId);
   const page = pages.find((p) => p.id === pageId);
   if (!page) throw new Error('That page is no longer in the book');
-  const cover = await toCover(page.imageBlob);
+  const cover = await toCover(await freshBlob(page.imageBlob));
   const first = pages.find((p) => p.kind !== 'bookplate');
-  await db.books.update(bookId, { ...cover, customCover: first?.id !== pageId, updatedAt: Date.now() });
+  await patchBook(bookId, { ...cover, customCover: first?.id !== pageId, updatedAt: Date.now() });
 }

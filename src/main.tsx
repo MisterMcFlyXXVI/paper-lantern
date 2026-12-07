@@ -4,12 +4,17 @@ import './index.css';
 import App from './App';
 import { installLifecycle } from './lib/lifecycle';
 import { seedStarterBooks } from './db/seed';
+import { repairBrokenCovers } from './db/safeBlobs';
 import { initAudio } from './audio/engine';
 
 installLifecycle();
 void initAudio();
 // Paint the bundled starter stories on first launch (no-op afterwards).
-void seedStarterBooks().catch((e) => console.warn('Starter books could not be created', e));
+// Then rebuild any shelf cover that Safari's re-saved-Blob bug broke (db/safeBlobs.ts).
+void seedStarterBooks()
+  .catch((e) => console.warn('Starter books could not be created', e))
+  .then(() => repairBrokenCovers())
+  .catch((e) => console.warn('Cover repair failed', e));
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

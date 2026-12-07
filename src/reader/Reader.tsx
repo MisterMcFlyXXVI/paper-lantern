@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, getPages, getVoiceOvers, kvGet, kvSet, lastLoggedRead, logBookRead } from '../db/db';
+import { patchBook } from '../db/safeBlobs';
 import type { Page, SpreadMode, TrimMargin, VoiceOver } from '../db/types';
 import { navigate } from '../lib/router';
 import { onPersist } from '../lib/lifecycle';
@@ -115,7 +116,7 @@ export function Reader({ bookId }: { bookId: string }) {
   const persistProgress = useCallback(() => {
     window.clearTimeout(saveT.current);
     if (!initialised.current) return;
-    return db.books.update(bookId, { currentPage: pageRef.current, updatedAt: Date.now(), lastReadAt: Date.now() }).then(() => {});
+    return patchBook(bookId, { currentPage: pageRef.current, updatedAt: Date.now(), lastReadAt: Date.now() });
   }, [bookId]);
 
   useEffect(() => {
@@ -502,12 +503,12 @@ export function Reader({ bookId }: { bookId: string }) {
       pageRef.current = firstPair;
       showHint(`The cover stands on its own, like a real book — here are pages ${firstPair + 1}–${Math.min(firstPair + 2, pages.length)}`);
     } else showHint(two ? 'Two pages side by side' : 'One page at a time');
-    void db.books.update(bookId, { spreadMode: two ? 'spread' : 'single' });
+    void patchBook(bookId, { spreadMode: two ? 'spread' : 'single' });
   };
   /** Wrong pages facing each other? Shift every pair by one page. */
   const shiftPairs = () => {
     setTurn(null);
-    void db.books.update(bookId, { coverSolo: !coverSolo });
+    void patchBook(bookId, { coverSolo: !coverSolo });
     showHint(coverSolo ? 'Pages now pair 1–2, 3–4…' : 'First page now stands alone, then 2–3, 4–5…');
     pokeHud();
   };
@@ -521,7 +522,7 @@ export function Reader({ bookId }: { bookId: string }) {
     showHint(`“${book.title}” is in your Books Read log ✦`);
   };
   const setTrim = (t: TrimMargin) => {
-    void db.books.update(bookId, { trimMargin: t });
+    void patchBook(bookId, { trimMargin: t });
   };
 
   if (book === null || (book === undefined && pages?.length === 0)) {

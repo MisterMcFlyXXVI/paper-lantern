@@ -7,6 +7,7 @@ import { useObjectURL } from '../lib/useObjectURL';
 import { useViewport } from '../lib/useViewport';
 import { useSize } from '../lib/useSize';
 import { importZip } from '../db/zip';
+import { patchBook } from '../db/safeBlobs';
 import { KeepsakeSheet } from './KeepsakeSheet';
 import { VideoExportModal } from './VideoExportModal';
 import { ImportPdfDialog } from './ImportPdfDialog';
@@ -39,7 +40,7 @@ function filterIcon(id: Filter, on: boolean) {
 }
 
 const isBedtime = (b: Book) => (b.tags ?? []).includes('bedtime');
-const toggleFavorite = (b: Book) => db.books.update(b.id, { isFavorite: !b.isFavorite });
+const toggleFavorite = (b: Book) => patchBook(b.id, (cur) => ({ isFavorite: !cur.isFavorite }));
 
 /** The cover, standing on the shelf plank. */
 function BookCover({ book, voiced }: { book: Book; voiced: boolean }) {
@@ -327,7 +328,7 @@ export function Bookshelf() {
             <Toggle
               checked={isBedtime(menu)}
               onChange={(on) =>
-                void db.books.update(menu.id, { tags: on ? [...new Set([...(menu.tags ?? []), 'bedtime'])] : (menu.tags ?? []).filter((t) => t !== 'bedtime') })
+                void patchBook(menu.id, { tags: on ? [...new Set([...(menu.tags ?? []), 'bedtime'])] : (menu.tags ?? []).filter((t) => t !== 'bedtime') })
               }
               label="Bedtime story"
               hint="Shows under the Bedtime filter."
