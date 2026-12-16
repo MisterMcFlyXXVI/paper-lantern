@@ -20,7 +20,13 @@ export interface SpyTarget {
 }
 
 export type SpyMag = 2 | 3 | 4;
-export type SpySize = 160 | 220;
+export type SpySize = 160 | 220 | 300 | 380;
+const SIZES: { v: SpySize; label: string; name: string }[] = [
+  { v: 160, label: 'M', name: 'Medium' },
+  { v: 220, label: 'L', name: 'Large' },
+  { v: 300, label: 'XL', name: 'Extra large' },
+  { v: 380, label: 'XXL', name: 'Huge' },
+];
 
 const TOUCH_OFFSET = 36;
 
@@ -74,7 +80,23 @@ export function Spyglass({
   redrawKey: string;
 }) {
   const [mag, setMag] = useState<SpyMag>(3);
-  const [size, setSize] = useState<SpySize>(160);
+  const [sizeSetting, setSizeState] = useState<SpySize>(160);
+  useEffect(() => {
+    void kvGet<SpySize>('spyglassSize', 160).then((v) => SIZES.some((s) => s.v === v) && setSizeState(v));
+  }, []);
+  const setSize = (v: SpySize) => {
+    setSizeState(v);
+    void kvSet('spyglassSize', v);
+  };
+  // Never let the lens outgrow the screen (small phones in portrait).
+  const [vmin, setVmin] = useState(() => Math.min(window.innerWidth, window.innerHeight));
+  useEffect(() => {
+    const on = () => setVmin(Math.min(window.innerWidth, window.innerHeight));
+    window.addEventListener('resize', on);
+    return () => window.removeEventListener('resize', on);
+  }, []);
+  const size = Math.round(Math.min(sizeSetting, vmin * 0.85));
+  const sizeInfo = SIZES.find((s) => s.v === sizeSetting) ?? SIZES[0];
   const [spotlight, setSpotlight] = useState(false);
   // Controls tucked into the edge tab? Remembered between sessions.
   const [docked, setDockedState] = useState(false);
@@ -335,11 +357,11 @@ export function Spyglass({
               <span className="my-0.5 h-px w-6 bg-white/15" />
               <button
                 type="button"
-                onClick={() => setSize(size === 160 ? 220 : 160)}
+                onClick={() => setSize(SIZES[(SIZES.indexOf(sizeInfo) + 1) % SIZES.length].v)}
                 className="tap w-11 rounded-full text-sm text-parchment"
-                aria-label={`Lens size: ${size === 160 ? 'Medium' : 'Large'}`}
+                aria-label={`Lens size: ${sizeInfo.name}. Tap for a different size`}
               >
-                {size === 160 ? 'M' : 'L'}
+                {sizeInfo.label}
               </button>
               <button
                 type="button"
