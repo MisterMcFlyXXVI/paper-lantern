@@ -4,6 +4,7 @@ import { db, requestPersistence } from '../db/db';
 import { getStorageInfo, formatBytes, type StorageInfo } from '../db/storage';
 import { exportBookZip, exportReadingLogZip, importZip, downloadBlob } from '../db/zip';
 import { seedStarterBooks } from '../db/seed';
+import { createLibrary, getShareCode, joinLibrary, leaveLibrary, syncLibrary } from '../db/share';
 import { navigate } from '../lib/router';
 import { Button, IconButton, ProgressBar } from './ui';
 import { InkRule } from './Flourishes';
@@ -15,6 +16,30 @@ export function Settings() {
   const [msg, setMsg] = useState<string | null>(null);
   const books = useLiveQuery(() => db.books.orderBy('createdAt').reverse().toArray(), []);
   const zipRef = useRef<HTMLInputElement>(null);
+  const [shareCode, setShareCodeState] = useState<string | null>(null);
+  const [codeInput, setCodeInput] = useState('');
+  const [shareStatus, setShareStatus] = useState<string | null>(null);
+  const [shareBusy, setShareBusy] = useState(false);
+  useEffect(() => {
+    void getShareCode().then(setShareCodeState);
+  }, []);
+  const runShare = async (fn: () => Promise<void>) => {
+    setShareBusy(true);
+    try {
+      await fn();
+    } catch (err) {
+      setShareStatus((err as Error).message);
+    } finally {
+      setShareBusy(false);
+    }
+  };
+  const doSync = () =>
+    runShare(async () => {
+      const r = await syncLibrary(setShareStatus);
+      const parts = [`Sent ${r.uploaded}, received ${r.downloaded}.`];
+      if (r.skipped.length) parts.push(`Too big to share: ${r.skipped.join(', ')}.`);
+      setShareStatus(parts.join(' '));
+    });
 
   const refresh = () => getStorageInfo().then(setInfo);
   useEffect(() => {
@@ -149,6 +174,95 @@ export function Settings() {
         </section>
 
         <section className="paper-card p-5">
+          <h2 className="font-serif text-xl">Shared library</h2>
+          <p className="mt-1 text-sm text-parchment-dim">
+            Share every book you’ve uploaded with someone you trust (like your wife) using a secret library code. They enter it on their phone and your books appear on their shelf. Anyone with the code can see the books, so keep it private.
+          </p>
+          {shareCode ? (
+            <>
+              <p className="mt-3 text-xs uppercase tracking-wide text-parchment-dim">Your library code</p>
+              <p className="mt-1 select-all font-mono text-2xl tracking-wider">{shareCode}</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Button variant="primary" disabled={shareBusy} onClick={doSync}>
+                  {shareBusy ? 'Syncing…' : 'Sync now'}
+                </Button>
+                <Button
+                  disabled={shareBusy}
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(shareCode);
+                      setShareStatus('Code copied.');
+                    } catch {
+                      setShareStatus('Press and hold the code to copy it.');
+                    }
+                  }}
+                >
+                  Copy code
+                </Button>
+                <Button
+                  variant="ghost"
+                  disabled={shareBusy}
+                  onClick={async () => {
+                    if (!confirm('Stop using this library on this device? Your books here stay put.')) return;
+                    await leaveLibrary();
+                    setShareCodeState(null);
+                    setShareStatus(null);
+                  }}
+                >
+                  Leave
+                </Button>
+              </div>
+              <p className="mt-2 text-xs text-parchment-dim">Sync sends new books up and brings new shared books down. It never deletes anything. Books over 50 MB can’t be shared.</p>
+            </>
+          ) : (
+            <>
+              <div className="mt-3">
+                <Button
+                  variant="primary"
+                  disabled={shareBusy}
+                  onClick={() =>
+                    runShare(async () => {
+                      const c = await createLibrary();
+                      setShareCodeState(c);
+                      setShareStatus('Library created. Tap Sync now to upload your books.');
+                    })
+                  }
+                >
+                  Create my library code
+                </Button>
+              </div>
+              <p className="mt-4 text-sm text-parchment-dim">Already have a code? Enter it here:</p>
+              <div className="mt-2 flex gap-2">
+                <input
+                  value={codeInput}
+                  onChange={(e) => setCodeInput(e.target.value)}
+                  placeholder="XXXX-XXXX-XXXX-XXXX"
+                  autoCapitalize="characters"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  className="min-w-0 flex-1 rounded-xl border border-line bg-transparent px-3 py-2 font-mono tracking-wider"
+                />
+                <Button
+                  variant="primary"
+                  disabled={shareBusy || codeInput.replace(/[^a-z0-9]/gi, '').length < 16}
+                  onClick={() =>
+                    runShare(async () => {
+                      const c = await joinLibrary(codeInput);
+                      setShareCodeState(c);
+                      setCodeInput('');
+                      await doSync();
+                    })
+                  }
+                >
+                  Join
+                </Button>
+              </div>
+            </>
+          )}
+          {shareStatus && <p className="mt-3 rounded-xl bg-amber/15 p-3 text-sm text-amber">{shareStatus}</p>}
+        </section>
+
+        <section className="paper-card p-5">
           <h2 className="font-serif text-xl">Starter stories</h2>
           <p className="mt-1 text-sm text-parchment-dim">Repaint the two bundled bedtime stories (handy if you deleted them).</p>
           <Button
@@ -168,7 +282,7 @@ export function Settings() {
         <section className="paper-card p-5 text-sm text-parchment-dim">
           <h2 className="font-serif text-xl text-parchment">About</h2>
           <p className="mt-1">
-            Paper Lantern runs entirely on your device. Books, scans and settings never leave it — there is no server. Add it to your Home Screen to read offline.
+            Paper Lantern runs entirely on your device. Books, scans and settings stay on it unless you turn on the shared library above. Add it to your Home Screen to read offline.
           </p>
           <p className="mt-2">Tip: on a TV, use AirPlay Screen Mirroring or Chrome “Cast tab”, then open a book and tap the TV button.</p>
           <p className="mt-2 text-xs opacity-70">Version: {__APP_BUILD__}</p>
