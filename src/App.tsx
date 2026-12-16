@@ -8,9 +8,13 @@ import { PageManager } from './components/PageManager';
 import { Receiver } from './reader/Receiver';
 import { UpdatePrompt } from './components/UpdatePrompt';
 import { StorybookFilters } from './components/StorybookFilters';
+import { startAutoSync } from './db/share';
 
 export default function App() {
   const route = useRoute();
+
+  // With a shared-library code set, keep books in step with the other phone automatically.
+  useEffect(() => startAutoSync(), []);
 
   useEffect(() => {
     window.scrollTo(0, 0);

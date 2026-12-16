@@ -110,3 +110,64 @@ export async function syncLibrary(onStatus: (s: string, progress?: number) => vo
   await kvSet('shareMap', map);
   return out;
 }
+
+// ---- Automatic syncing ------------------------------------------------------
+
+let running: Promise<SyncResult> | null = null;
+let rerun = false;
+let lastRun = 0;
+
+/** One sync at a time; a request that arrives mid-sync triggers one more afterwards. */
+export function syncOnce(onStatus: (s: string, progress?: number) => void = () => {}): Promise<SyncResult> {
+  if (running) {
+    rerun = true;
+    return running;
+  }
+  running = syncLibrary(onStatus).finally(() => {
+    running = null;
+    lastRun = Date.now();
+    if (rerun) {
+      rerun = false;
+      void autoSync();
+    }
+  });
+  return running;
+}
+
+/** Quiet sync for the background: does nothing without a code, and swallows errors (offline etc.). */
+export async function autoSync(minGapMs = 0) {
+  if (Date.now() - lastRun < minGapMs) return;
+  if (!(await getShareCode())) return;
+  try {
+    const r = await syncOnce();
+    if (r.uploaded || r.downloaded) window.dispatchEvent(new CustomEvent('paper-lantern-synced', { detail: r }));
+  } catch {
+    /* try again next time */
+  }
+}
+
+/**
+ * Keep this device up to date by itself: sync when the app opens or comes back
+ * to the front, every 5 minutes while it's open, and shortly after a book is added here.
+ */
+export function startAutoSync() {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const onVisible = () => document.visibilityState === 'visible' && void autoSync(30_000);
+  const onOnline = () => void autoSync(30_000);
+  const interval = setInterval(() => document.visibilityState === 'visible' && void autoSync(60_000), 5 * 60_000);
+  const hook = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => void autoSync(), 10_000);
+  };
+  db.books.hook('creating', hook);
+  document.addEventListener('visibilitychange', onVisible);
+  window.addEventListener('online', onOnline);
+  void autoSync();
+  return () => {
+    clearTimeout(timer);
+    clearInterval(interval);
+    db.books.hook('creating').unsubscribe(hook);
+    document.removeEventListener('visibilitychange', onVisible);
+    window.removeEventListener('online', onOnline);
+  };
+}

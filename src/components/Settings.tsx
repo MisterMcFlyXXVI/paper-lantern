@@ -4,7 +4,7 @@ import { db, requestPersistence } from '../db/db';
 import { getStorageInfo, formatBytes, type StorageInfo } from '../db/storage';
 import { exportBookZip, exportReadingLogZip, importZip, downloadBlob } from '../db/zip';
 import { seedStarterBooks } from '../db/seed';
-import { createLibrary, getShareCode, joinLibrary, leaveLibrary, syncLibrary } from '../db/share';
+import { createLibrary, getShareCode, joinLibrary, leaveLibrary, syncOnce } from '../db/share';
 import { navigate } from '../lib/router';
 import { Button, IconButton, ProgressBar } from './ui';
 import { InkRule } from './Flourishes';
@@ -35,7 +35,7 @@ export function Settings() {
   };
   const doSync = () =>
     runShare(async () => {
-      const r = await syncLibrary(setShareStatus);
+      const r = await syncOnce(setShareStatus);
       const parts = [`Sent ${r.uploaded}, received ${r.downloaded}.`];
       if (r.skipped.length) parts.push(`Too big to share: ${r.skipped.join(', ')}.`);
       setShareStatus(parts.join(' '));
@@ -212,7 +212,7 @@ export function Settings() {
                   Leave
                 </Button>
               </div>
-              <p className="mt-2 text-xs text-parchment-dim">Sync sends new books up and brings new shared books down. It never deletes anything. Books over 50 MB can’t be shared.</p>
+              <p className="mt-2 text-xs text-parchment-dim">Books sync by themselves whenever the app is open (on opening, every few minutes, and after you add a book). Sync now does it immediately. It never deletes anything. Books over 50 MB can’t be shared.</p>
             </>
           ) : (
             <>
