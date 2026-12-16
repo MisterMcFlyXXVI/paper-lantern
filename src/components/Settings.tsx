@@ -4,7 +4,7 @@ import { db, requestPersistence } from '../db/db';
 import { getStorageInfo, formatBytes, type StorageInfo } from '../db/storage';
 import { exportBookZip, exportReadingLogZip, importZip, downloadBlob } from '../db/zip';
 import { seedStarterBooks } from '../db/seed';
-import { createLibrary, getShareCode, joinLibrary, leaveLibrary, syncOnce } from '../db/share';
+import { createLibrary, getShareCode, getShareRole, joinLibrary, leaveLibrary, syncOnce, type ShareRole } from '../db/share';
 import { navigate } from '../lib/router';
 import { Button, IconButton, ProgressBar } from './ui';
 import { InkRule } from './Flourishes';
@@ -17,11 +17,13 @@ export function Settings() {
   const books = useLiveQuery(() => db.books.orderBy('createdAt').reverse().toArray(), []);
   const zipRef = useRef<HTMLInputElement>(null);
   const [shareCode, setShareCodeState] = useState<string | null>(null);
+  const [shareRole, setShareRole] = useState<ShareRole>('guest');
   const [codeInput, setCodeInput] = useState('');
   const [shareStatus, setShareStatus] = useState<string | null>(null);
   const [shareBusy, setShareBusy] = useState(false);
   useEffect(() => {
     void getShareCode().then(setShareCodeState);
+    void getShareRole().then(setShareRole);
   }, []);
   const runShare = async (fn: () => Promise<void>) => {
     setShareBusy(true);
@@ -36,7 +38,7 @@ export function Settings() {
   const doSync = () =>
     runShare(async () => {
       const r = await syncOnce(setShareStatus);
-      const parts = [`Sent ${r.uploaded}, received ${r.downloaded}.`];
+      const parts = [`Sent ${r.uploaded}, received ${r.downloaded}, updated ${r.updated}, removed ${r.removed}.`];
       if (r.skipped.length) parts.push(`Too big to share: ${r.skipped.join(', ')}.`);
       setShareStatus(parts.join(' '));
     });
@@ -212,7 +214,7 @@ export function Settings() {
                   Leave
                 </Button>
               </div>
-              <p className="mt-2 text-xs text-parchment-dim">Books sync by themselves whenever the app is open (on opening, every few minutes, and after you add a book). Sync now does it immediately. It never deletes anything. Books over 50 MB can’t be shared.</p>
+              <p className="mt-2 text-xs text-parchment-dim">Books sync by themselves whenever the app is open. Sync now does it immediately. {shareRole === 'owner' ? 'This phone made the code, so books you edit, replace or delete here are changed on every phone using it.' : 'This phone joined with the code, so it receives the owner’s additions, edits and deletions. Anything you change or delete here stays on this phone only.'} Books over 50 MB can’t be shared.</p>
             </>
           ) : (
             <>
@@ -224,6 +226,7 @@ export function Settings() {
                     runShare(async () => {
                       const c = await createLibrary();
                       setShareCodeState(c);
+                      setShareRole('owner');
                       setShareStatus('Library created. Tap Sync now to upload your books.');
                     })
                   }
@@ -249,6 +252,7 @@ export function Settings() {
                     runShare(async () => {
                       const c = await joinLibrary(codeInput);
                       setShareCodeState(c);
+                      setShareRole('guest');
                       setCodeInput('');
                       await doSync();
                     })
