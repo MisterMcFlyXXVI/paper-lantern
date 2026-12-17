@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db, deleteBook, kvGet, kvSet, logBookRead } from '../db/db';
+import { db, dbState, deleteBook, resetLocalStorage, voicedBookIds, kvGet, kvSet, logBookRead } from '../db/db';
 import type { Book } from '../db/types';
 import { navigate } from '../lib/router';
 import { useObjectURL } from '../lib/useObjectURL';
@@ -105,7 +105,7 @@ function BookCaption({ book, onMenu }: { book: Book; onMenu: (b: Book) => void }
 
 export function Bookshelf() {
   const allBooks = useLiveQuery(() => db.books.orderBy('createdAt').reverse().toArray(), []);
-  const voicedIds = useLiveQuery(async () => new Set((await db.voiceovers.orderBy('bookId').uniqueKeys()) as string[]), []);
+  const voicedIds = useLiveQuery(() => voicedBookIds(), []);
   const fileRef = useRef<HTMLInputElement>(null);
   const [pdf, setPdf] = useState<File | null>(null);
   const [menuId, setMenuId] = useState<string | null>(null);
@@ -259,7 +259,7 @@ export function Bookshelf() {
             </div>
           ))}
         {allBooks === undefined ? (
-          <p className="py-20 text-center text-parchment-dim">Lighting the lantern…</p>
+          <LanternWaiting />
         ) : allBooks.length === 0 ? (
           <div className="py-20 text-center">
             <p className="font-serif text-2xl text-parchment">Your shelf is empty</p>
@@ -449,5 +449,36 @@ function ContinueCard({ book, theme }: { book: Book; theme: Theme }) {
         </ShapedButton>
       </div>
     </section>
+  );
+}
+
+/** "Lighting the lantern…", plus the real reason and a retry if the on-device storage won't open. */
+function LanternWaiting() {
+  const [stuck, setStuck] = useState(false);
+  useEffect(() => {
+    const t = window.setTimeout(() => setStuck(true), 12000);
+    return () => window.clearTimeout(t);
+  }, []);
+  if (!stuck) return <p className="py-20 text-center text-parchment-dim">Lighting the lantern…</p>;
+  return (
+    <div className="mx-auto max-w-sm py-16 text-center">
+      <p className="font-serif text-xl text-parchment">Paper Lantern can’t reach this phone’s storage</p>
+      <p className="mt-2 text-sm text-parchment-dim">
+        Try closing every Safari tab and opening it again, and make sure you’re not in a Private tab or an in-app browser. If it keeps happening, send a screenshot of this screen.
+      </p>
+      <p className="mt-3 break-words text-xs text-parchment-dim">{dbState.problem ?? 'No error was reported'}</p>
+      <button type="button" className="tap wash-primary mt-4 rounded-full px-5 font-semibold" onClick={() => location.reload()}>
+        Try again
+      </button>
+      <button
+        type="button"
+        className="tap mt-3 block w-full text-sm text-parchment-dim underline"
+        onClick={() => {
+          if (confirm('Erase Paper Lantern’s storage on this phone and start fresh? Books saved only on this phone will be lost; books in a shared library come back when you join it again.')) void resetLocalStorage();
+        }}
+      >
+        Reset storage on this phone
+      </button>
+    </div>
   );
 }

@@ -1,4 +1,5 @@
 import { Component, type ReactNode } from 'react';
+import { resetLocalStorage } from '../db/db';
 
 /** Shows what went wrong (instead of a blank white page) if the app crashes while drawing. */
 export class CrashBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
@@ -17,6 +18,18 @@ export class CrashBoundary extends Component<{ children: ReactNode }, { error: E
         <button style={{ marginTop: 16, padding: '12px 20px', fontSize: 16 }} onClick={() => location.reload()}>
           Try again
         </button>
+        {/(cursor|IDB|IndexedDB|UnknownError|NotFoundError|database|storage)/i.test(String(error.message) + error.name) && (
+          <p style={{ marginTop: 24 }}>
+            <button
+              style={{ padding: '10px 16px', fontSize: 14 }}
+              onClick={() => {
+                if (confirm('Erase Paper Lantern’s storage on this phone and start fresh? Books saved only on this phone will be lost; books in a shared library come back when you join it again.')) void resetLocalStorage();
+              }}
+            >
+              Reset storage on this phone
+            </button>
+          </p>
+        )}
       </div>
     );
   }
