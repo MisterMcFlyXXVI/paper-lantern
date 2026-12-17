@@ -8,8 +8,13 @@ import { patchBook } from './safeBlobs';
 import { exportBookZip, importBookZip } from './zip';
 
 const API = (import.meta.env.VITE_SHARE_API as string | undefined) ?? 'https://bdxnhoavqzxxowoczbcc.supabase.co/functions/v1/paper-lantern-sync';
-/** Free Supabase storage caps a single file at 50 MB. */
-const MAX_BYTES = 50 * 1024 * 1024;
+/**
+ * The storage plan caps any single file at 50 MB, so bigger books travel in pieces.
+ * (`chunk.size` is a variable only so tests can use tiny pieces.)
+ */
+export const chunk = { size: 40 * 1024 * 1024 };
+/** A sanity ceiling per book (40 pieces). */
+const MAX_PARTS = 40;
 
 export interface RemoteBook {
   book_id: string;
@@ -17,6 +22,7 @@ export interface RemoteBook {
   author: string;
   size_bytes: number;
   version: number;
+  parts?: number;
 }
 
 async function call<T>(action: string, payload: Record<string, unknown> = {}): Promise<T> {
@@ -119,18 +125,26 @@ export interface SyncResult {
 
 async function upload(b: { id: string; title: string; author: string; pageCount: number }, sharedId: string, code: string): Promise<{ version: number } | { tooBig: true }> {
   const { blob } = await exportBookZip(b.id);
-  if (blob.size > MAX_BYTES) return { tooBig: true };
-  const { url } = await call<{ url: string }>('upload-url', { code, bookId: sharedId });
-  const put = await fetch(url, { method: 'PUT', headers: { 'Content-Type': 'application/zip' }, body: blob });
-  if (!put.ok) throw new Error(`Couldn’t send “${b.title}”`);
-  return call<{ version: number }>('commit', { code, bookId: sharedId, title: b.title, author: b.author, pageCount: b.pageCount });
+  const parts = Math.max(1, Math.ceil(blob.size / chunk.size));
+  if (parts > MAX_PARTS) return { tooBig: true };
+  for (let i = 0; i < parts; i++) {
+    const piece = parts === 1 ? blob : blob.slice(i * chunk.size, (i + 1) * chunk.size);
+    const { url } = await call<{ url: string }>('upload-url', { code, bookId: sharedId, ...(parts > 1 ? { part: i } : {}) });
+    const put = await fetch(url, { method: 'PUT', headers: { 'Content-Type': 'application/octet-stream' }, body: piece });
+    if (!put.ok) throw new Error(`Couldn’t send “${b.title}”${parts > 1 ? ` (piece ${i + 1} of ${parts})` : ''}`);
+  }
+  return call<{ version: number }>('commit', { code, bookId: sharedId, title: b.title, author: b.author, pageCount: b.pageCount, parts });
 }
 
-async function fetchZip(sharedId: string, title: string, code: string): Promise<Blob> {
-  const { url } = await call<{ url: string }>('download-url', { code, bookId: sharedId });
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`Couldn’t download “${title}”`);
-  return res.blob();
+async function fetchZip(sharedId: string, title: string, code: string, parts = 1): Promise<Blob> {
+  const got: Blob[] = [];
+  for (let i = 0; i < parts; i++) {
+    const { url } = await call<{ url: string }>('download-url', { code, bookId: sharedId, ...(parts > 1 ? { part: i } : {}) });
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`Couldn’t download “${title}”`);
+    got.push(await res.blob());
+  }
+  return got.length === 1 ? got[0] : new Blob(got, { type: 'application/zip' });
 }
 
 /** Import a downloaded book, optionally in place of the copy already on this shelf. */
@@ -193,7 +207,7 @@ export async function syncLibrary(onStatus: (s: string, progress?: number) => vo
         if ('version' in res) {
           e.ver = res.version;
           dirty.delete(b.id);
-        } else out.skipped.push(`${b.title} (over 50 MB)`);
+        } else out.skipped.push(`${b.title} (too big to share)`);
       } else {
         await deleteBook(b.id);
         delete map[sid];
@@ -216,10 +230,10 @@ export async function syncLibrary(onStatus: (s: string, progress?: number) => vo
         e.ver = res.version;
         dirty.delete(b.id);
         out.updated++;
-      } else out.skipped.push(`${b.title} (over 50 MB)`);
+      } else out.skipped.push(`${b.title} (too big to share)`);
     } else if (r.version > e.ver) {
       onStatus(`Updating “${r.title}”…`);
-      e.local = await bringDown(await fetchZip(sid, r.title, code), b);
+      e.local = await bringDown(await fetchZip(sid, r.title, code, r.parts), b);
       e.ver = r.version;
       out.updated++;
     }
@@ -242,7 +256,7 @@ export async function syncLibrary(onStatus: (s: string, progress?: number) => vo
       map[b.id] = { local: b.id, ver: res.version };
       dirty.delete(b.id);
       out.uploaded++;
-    } else out.skipped.push(`${b.title} (over 50 MB)`);
+    } else out.skipped.push(`${b.title} (too big to share)`);
     await saveMap(map);
   }
 
@@ -250,7 +264,7 @@ export async function syncLibrary(onStatus: (s: string, progress?: number) => vo
   const todo = remoteList.filter((r) => !map[r.book_id] && !removedNow.has(r.book_id));
   for (const [i, r] of todo.entries()) {
     onStatus(`Getting “${r.title}” (${i + 1} of ${todo.length})…`, i / todo.length);
-    map[r.book_id] = { local: await bringDown(await fetchZip(r.book_id, r.title, code)), ver: r.version };
+    map[r.book_id] = { local: await bringDown(await fetchZip(r.book_id, r.title, code, r.parts)), ver: r.version };
     out.downloaded++;
     await saveMap(map);
   }

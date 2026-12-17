@@ -39,7 +39,7 @@ export function Settings() {
     runShare(async () => {
       const r = await syncOnce(setShareStatus);
       const parts = [`Sent ${r.uploaded}, received ${r.downloaded}, updated ${r.updated}, removed ${r.removed}.`];
-      if (r.skipped.length) parts.push(`Too big to share: ${r.skipped.join(', ')}.`);
+      if (r.skipped.length) parts.push(`Couldn’t share: ${r.skipped.join(', ')}.`);
       setShareStatus(parts.join(' '));
     });
 
@@ -214,7 +214,7 @@ export function Settings() {
                   Leave
                 </Button>
               </div>
-              <p className="mt-2 text-xs text-parchment-dim">Books sync by themselves whenever the app is open. Sync now does it immediately. {shareRole === 'owner' ? 'This phone made the code, so books you edit, replace or delete here are changed on every phone using it.' : 'This phone joined with the code, so it receives the owner’s additions, edits and deletions. Anything you change or delete here stays on this phone only.'} Books over 50 MB can’t be shared.</p>
+              <p className="mt-2 text-xs text-parchment-dim">Books sync by themselves whenever the app is open. Sync now does it immediately. {shareRole === 'owner' ? 'This phone made the code, so books you edit, replace or delete here are changed on every phone using it.' : 'This phone joined with the code, so it receives the owner’s additions, edits and deletions. Anything you change or delete here stays on this phone only.'} Big books are sent in pieces, so size isn’t a problem.</p>
             </>
           ) : (
             <>
