@@ -24,6 +24,24 @@
         if (bar) document.querySelector('meta[name="theme-color"]').setAttribute('content', bar);
       } catch (e) {}
     </script>
+    <script>
+      // If the app can't even start (e.g. a browser too old for it), show why instead of a white page.
+      (function () {
+        var last = '';
+        function note(m) { last = String(m || last); }
+        window.addEventListener('error', function (e) { note((e && e.message) || (e && e.target && e.target.src) || 'script failed to load'); }, true);
+        window.addEventListener('unhandledrejection', function (e) { note(e && e.reason && (e.reason.message || e.reason)); });
+        setTimeout(function () {
+          var r = document.getElementById('root');
+          if (r && r.children.length) return;
+          var d = document.createElement('div');
+          d.style.cssText = 'padding:24px;font-family:system-ui,sans-serif;color:#2b2118;background:#f3ebda;min-height:100vh';
+          d.innerHTML = '<h1 style="font-size:22px">Paper Lantern can\u2019t start</h1><p style="margin-top:8px">Please send a screenshot of this screen.</p><pre style="margin-top:12px;white-space:pre-wrap;font-size:13px"></pre><button style="margin-top:16px;padding:12px 20px;font-size:16px" onclick="location.reload()">Try again</button>';
+          d.querySelector('pre').textContent = (last || 'No error reported') + '\n' + navigator.userAgent;
+          document.body.appendChild(d);
+        }, 6000);
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

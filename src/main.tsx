@@ -6,6 +6,7 @@ import { installLifecycle } from './lib/lifecycle';
 import { seedStarterBooks } from './db/seed';
 import { repairBrokenCovers } from './db/safeBlobs';
 import { initAudio } from './audio/engine';
+import { CrashBoundary } from './components/CrashScreen';
 
 installLifecycle();
 void initAudio();
@@ -18,6 +19,8 @@ void seedStarterBooks()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <CrashBoundary>
+      <App />
+    </CrashBoundary>
   </StrictMode>,
 );

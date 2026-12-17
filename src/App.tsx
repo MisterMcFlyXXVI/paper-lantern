@@ -14,7 +14,13 @@ export default function App() {
   const route = useRoute();
 
   // With a shared-library code set, keep books in step with the other phone automatically.
-  useEffect(() => startAutoSync(), []);
+  useEffect(() => {
+    try {
+      return startAutoSync();
+    } catch (e) {
+      console.warn('Shared-library sync could not start', e); // never let syncing take the app down
+    }
+  }, []);
 
   useEffect(() => {
     window.scrollTo(0, 0);
