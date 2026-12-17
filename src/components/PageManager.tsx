@@ -139,7 +139,7 @@ export function PageManager({ bookId }: { bookId: string }) {
         Drag the <IconGrip size={14} className="inline -mt-0.5" /> grip or use the arrows to reorder. Tap <IconMore size={14} className="inline -mt-0.5" /> to re-scan or delete a page.
       </p>
 
-      <main className="min-h-0 flex-1 overflow-y-auto pb-safe">
+      <main className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto pb-safe">
         <div className="px-safe grid gap-3 pb-6" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(150px, 44vw), 1fr))' }}>
           <button
             type="button"

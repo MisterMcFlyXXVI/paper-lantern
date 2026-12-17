@@ -185,7 +185,7 @@ export function Bookshelf() {
   });
 
   return (
-    <div className="h-dvh-full storybook-bg overflow-y-auto overscroll-contain">
+    <div className="h-dvh-full storybook-bg overflow-x-hidden overflow-y-auto overscroll-contain">
       <header className="app-header sticky top-0 z-20 bg-espresso/85 pt-safe backdrop-blur-md">
         <div className="px-safe art-gutter mx-auto flex max-w-6xl items-center gap-2 py-2">
           <div className="flex min-w-0 flex-1 items-center gap-2.5">

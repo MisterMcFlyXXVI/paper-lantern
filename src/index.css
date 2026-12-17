@@ -79,6 +79,9 @@ body,
   min-height: 100dvh;
   color: var(--color-parchment);
   overscroll-behavior: none;
+  /* No sideways drag, ever: nothing in the app should pan the whole page left or right. */
+  overflow-x: hidden;
+  overflow-x: clip;
 }
 /* Only the root paints the background, so the paper grain layer (z-index -1)
    can sit between it and the content. */

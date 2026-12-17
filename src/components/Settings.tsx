@@ -57,7 +57,7 @@ export function Settings() {
   }, [books?.length]);
 
   return (
-    <div className="h-dvh-full storybook-bg overflow-y-auto">
+    <div className="h-dvh-full storybook-bg overflow-x-hidden overflow-y-auto">
       <header className="app-header sticky top-0 z-10 bg-espresso/85 pt-safe backdrop-blur">
         <div className="px-safe art-gutter mx-auto flex max-w-2xl items-center gap-2 py-2">
           <IconButton label="Back to shelf" onClick={() => navigate({ name: 'shelf' })}>
