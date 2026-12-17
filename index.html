@@ -39,6 +39,8 @@
           d.innerHTML = '<h1 style="font-size:22px">Paper Lantern can\u2019t start</h1><p style="margin-top:8px">Please send a screenshot of this screen.</p><pre style="margin-top:12px;white-space:pre-wrap;font-size:13px"></pre><button style="margin-top:16px;padding:12px 20px;font-size:16px" onclick="location.reload()">Try again</button>';
           d.querySelector('pre').textContent = (last || 'No error reported') + '\n' + navigator.userAgent;
           document.body.appendChild(d);
+          // If the app finishes starting after all (slow first launch), take this screen away.
+          var iv = setInterval(function () { if (r.children.length) { d.remove(); clearInterval(iv); } }, 500);
         }, 6000);
       })();
     </script>
