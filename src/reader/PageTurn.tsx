@@ -27,9 +27,12 @@ export const TURN_FADE_MS = 180;
 
 type UrlFor = (p: Page) => string | null;
 
+/** A page cropped by hand isn't also zoomed by the book's percentage trim. */
+const ownCrop = (p: Page) => (p.crop !== undefined ? ({ '--page-zoom': 1 } as React.CSSProperties) : undefined);
+
 function PageImg({ page, urlFor }: { page: Page; urlFor: UrlFor }) {
   const url = urlFor(page);
-  return url ? <img src={url} alt="" draggable={false} className="page-img" /> : null;
+  return url ? <img src={url} alt="" draggable={false} className="page-img" style={ownCrop(page)} /> : null;
 }
 
 /** Static page with inner-edge curvature shading for spreads. */
@@ -54,7 +57,7 @@ export function StaticPage({
       {/* The image is clipped to the page box so a per-book margin trim can zoom it in. */}
       {url && (
         <div className="absolute inset-0 overflow-hidden">
-          <img ref={imgRef} src={url} alt={`Page ${page.pageIndex + 1}`} draggable={false} decoding="async" className="page-img h-full w-full" />
+          <img ref={imgRef} src={url} alt={`Page ${page.pageIndex + 1}`} draggable={false} decoding="async" className="page-img h-full w-full" style={ownCrop(page)} />
         </div>
       )}
       {showGutter && <Gutter side={side} />}

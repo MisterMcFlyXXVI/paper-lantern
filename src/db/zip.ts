@@ -47,6 +47,7 @@ export async function exportBookZip(bookId: string, onProgress?: (v: number) => 
       height: p.height,
       filterSettings: p.filterSettings,
       ...(p.half ? { half: p.half } : {}),
+      ...(p.crop !== undefined ? { crop: p.crop } : {}),
       ...(p.kind ? { kind: p.kind } : {}),
       narration,
     };
@@ -226,10 +227,14 @@ interface KeepsakeManifest {
     height: number;
     filterSettings?: Page['filterSettings'];
     half?: Page['half'];
+    crop?: Page['crop'];
     kind?: Page['kind'];
     narration?: { file: string; durationMs?: number; createdAt?: number; mime?: string } | null;
   }[];
 }
+
+const validCrop = (c: Page['crop']) =>
+  !!c && [c.x, c.y, c.w, c.h].every((v) => Number.isFinite(v) && v >= 0 && v <= 1) && c.w > 0 && c.h > 0 && c.x + c.w <= 1.001 && c.y + c.h <= 1.001;
 
 async function importKeepsake(m: KeepsakeManifest, read: (name: string, type?: string) => Promise<Blob>, zip: JSZip): Promise<string> {
   if (m.format !== KEEPSAKE) throw new Error('This bundle was made by a newer Paper Lantern — please update the app');
@@ -249,6 +254,7 @@ async function importKeepsake(m: KeepsakeManifest, read: (name: string, type?: s
       filterSettings: p.filterSettings ?? null,
       ...(p.half === 'left' || p.half === 'right' ? { half: p.half } : {}),
       ...(p.kind === 'bookplate' ? { kind: 'bookplate' as const } : {}),
+      ...(p.crop === null || validCrop(p.crop) ? { crop: p.crop } : {}),
     };
     pages.push(page);
     if (p.narration?.file && zip.file(p.narration.file)) {

@@ -19,6 +19,7 @@ import { NarrationPanel } from './NarrationPanel';
 import { playNarration, stopNarration, useNarrationState } from '../audio/voice';
 import { usePageURLs } from './usePageURLs';
 import { useAutoCrop } from './useAutoCrop';
+import { CropCheck } from './CropCheck';
 import { Spyglass } from './Spyglass';
 import { Filmstrip } from './Filmstrip';
 import { TheaterMode, requestFullscreen, exitFullscreen } from './TheaterMode';
@@ -58,6 +59,7 @@ export function Reader({ bookId }: { bookId: string }) {
   const voices = useMemo(() => new Map<number, VoiceOver>((voiceList ?? []).map((v) => [v.pageIndex, v])), [voiceList]);
   const showHintRef = useRef<(msg: string) => void>(() => {});
   const [menuOpen, setMenuOpen] = useState(false);
+  const [cropOpen, setCropOpen] = useState(false);
   const [plateOpen, setPlateOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [videoOpen, setVideoOpen] = useState(false);
@@ -796,6 +798,11 @@ export function Reader({ bookId }: { bookId: string }) {
         hasBookplate={!!book?.bookplate}
         trim={trim}
         onTrim={setTrim}
+        onCropCheck={() => {
+          setMenuOpen(false);
+          pauseReadAlong();
+          setCropOpen(true);
+        }}
         onLogRead={() => {
           setMenuOpen(false);
           void markFinished();
@@ -824,6 +831,16 @@ export function Reader({ bookId }: { bookId: string }) {
             setPagesRev((r) => r + 1);
             showHint(msg);
           }}
+        />
+      )}
+      {storedPages && (
+        <CropCheck
+          pages={storedPages}
+          start={currentPage}
+          auto={trim === 'auto'}
+          open={cropOpen}
+          onClose={() => setCropOpen(false)}
+          onSaved={() => setPagesRev((r) => r + 1)}
         />
       )}
       <KeepsakeSheet book={book ?? null} open={shareOpen} onClose={() => setShareOpen(false)} />

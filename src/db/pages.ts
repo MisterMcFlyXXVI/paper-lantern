@@ -117,9 +117,18 @@ export async function replacePageImage(
   // The page record is replaced whole: its only Blob is the new picture.
   const page = pages.find((p) => p.id === pageId);
   if (!page) throw new Error('That page is no longer in the book');
-  await db.pages.put({ ...page, imageBlob, width, height, filterSettings, half: undefined });
+  await db.pages.put({ ...page, imageBlob, width, height, filterSettings, half: undefined, crop: undefined });
   await patchBook(bookId, (book) => ({
     updatedAt: Date.now(),
     ...(cover && !book.customCover ? { coverBlob: cover.blob, aspectRatio: cover.aspect } : {}),
   }));
+}
+
+/** Save a hand-checked crop for one page (undefined = go back to the book's setting). */
+export async function setPageCrop(pageId: string, crop: Page['crop']) {
+  const page = await db.pages.get(pageId);
+  if (!page) throw new Error('That page is no longer in the book');
+  const next: Page = { ...page, imageBlob: await freshBlob(page.imageBlob), crop };
+  if (crop === undefined) delete next.crop;
+  await db.pages.put(next);
 }

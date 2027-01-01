@@ -45,6 +45,7 @@ export function ReaderMenu({
   hasBookplate,
   trim,
   onTrim,
+  onCropCheck,
   onLogRead,
   onEditPages,
   onBookplate,
@@ -61,6 +62,7 @@ export function ReaderMenu({
   hasBookplate: boolean;
   trim: TrimMargin;
   onTrim: (t: TrimMargin) => void;
+  onCropCheck: () => void;
   onLogRead: () => void;
   onEditPages: () => void;
   onBookplate: () => void;
@@ -103,6 +105,9 @@ export function ReaderMenu({
             onChange={onTrim}
             fmt={(t) => (t === 'auto' ? 'Auto' : t ? `${t}%` : 'Off')}
           />
+          <Button icon={<IconCrop size={18} />} onClick={onCropCheck} className="justify-start">
+            Check or fix each page’s crop
+          </Button>
         </section>
 
         <section className="grid gap-2">

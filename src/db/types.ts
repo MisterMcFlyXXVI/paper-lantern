@@ -96,6 +96,11 @@ export interface Page {
   filterSettings: FilterSettings | null;
   /** Set when this page was cut from a two-page spread, so the halves always pair up again. */
   half?: 'left' | 'right';
+  /**
+   * A crop checked by hand, as fractions of the picture: it wins over the book's
+   * margin trim. null = show the whole page; missing = follow the book.
+   */
+  crop?: { x: number; y: number; w: number; h: number } | null;
   /** Special pages that are generated rather than scanned. */
   kind?: 'bookplate';
 }
