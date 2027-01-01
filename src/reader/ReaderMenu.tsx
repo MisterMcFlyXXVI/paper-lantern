@@ -6,7 +6,7 @@ import type { WindMinutes } from './windDown';
 type ReadAlong = 'off' | 'playing' | 'paused';
 type Dwell = 10 | 15 | 20;
 
-function Segmented<T extends number>({ value, options, onChange, label, fmt }: {
+function Segmented<T extends number | string>({ value, options, onChange, label, fmt }: {
   value: T;
   options: T[];
   onChange: (v: T) => void;
@@ -95,13 +95,13 @@ export function ReaderMenu({
             <IconCrop size={18} className="text-amber" />
             <h3 className="font-serif text-base text-parchment">Trim page margins</h3>
           </div>
-          <p className="text-parchment-dim">Crops white borders from scanned or PDF pages so the pictures fill the screen. Saved for this book.</p>
+          <p className="text-parchment-dim">Crops borders from scanned or PDF pages so the pictures fill the screen. Auto finds white, black or grey edges on each page; the percentages trim every side evenly. Saved for this book.</p>
           <Segmented<TrimMargin>
             label="Trim page margins"
             value={trim}
-            options={[0, 5, 10, 15]}
+            options={[0, 'auto', 5, 10, 15]}
             onChange={onTrim}
-            fmt={(t) => (t ? `${t}%` : 'Off')}
+            fmt={(t) => (t === 'auto' ? 'Auto' : t ? `${t}%` : 'Off')}
           />
         </section>
 

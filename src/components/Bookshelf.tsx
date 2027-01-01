@@ -7,6 +7,7 @@ import { useObjectURL } from '../lib/useObjectURL';
 import { useViewport } from '../lib/useViewport';
 import { useSize } from '../lib/useSize';
 import { importZip } from '../db/zip';
+import { SORTS, sortBooks, type ShelfSort } from '../lib/sortBooks';
 import { patchBook } from '../db/safeBlobs';
 import { KeepsakeSheet } from './KeepsakeSheet';
 import { VideoExportModal } from './VideoExportModal';
@@ -124,6 +125,14 @@ export function Bookshelf() {
     setFilterState(f);
     void kvSet('shelfFilter', f);
   };
+  const [sort, setSortState] = useState<ShelfSort>('newest');
+  useEffect(() => {
+    void kvGet<ShelfSort>('shelfSort', 'newest').then(setSortState);
+  }, []);
+  const setSort = (s: ShelfSort) => {
+    setSortState(s);
+    void kvSet('shelfSort', s);
+  };
   useEffect(() => {
     if (!toast) return;
     const t = window.setTimeout(() => setToast(null), 3200);
@@ -132,10 +141,13 @@ export function Bookshelf() {
 
   const books = useMemo(
     () =>
-      (allBooks ?? []).filter((b) =>
-        filter === 'favorites' ? b.isFavorite : filter === 'bedtime' ? isBedtime(b) : filter === 'voice' ? voicedIds?.has(b.id) : true,
+      sortBooks(
+        (allBooks ?? []).filter((b) =>
+          filter === 'favorites' ? b.isFavorite : filter === 'bedtime' ? isBedtime(b) : filter === 'voice' ? voicedIds?.has(b.id) : true,
+        ),
+        sort,
       ),
-    [allBooks, filter, voicedIds],
+    [allBooks, filter, voicedIds, sort],
   );
   const resume = useMemo(
     () => (allBooks ?? []).filter((b) => b.lastReadAt).sort((a, b) => (b.lastReadAt ?? 0) - (a.lastReadAt ?? 0))[0],
@@ -258,6 +270,24 @@ export function Bookshelf() {
               </div>
             </div>
           ))}
+        {(allBooks?.length ?? 0) > 1 && (
+          <div className="-mt-3 mb-4 flex justify-end">
+            <label className="paper-card flex items-center gap-2 !rounded-full py-1 pl-4 pr-2 text-sm text-parchment">
+              Sort by
+              <select
+                value={sort}
+                onChange={(e) => setSort(e.target.value as ShelfSort)}
+                className="tap rounded-full bg-transparent px-1 font-semibold text-parchment"
+              >
+                {SORTS.map((o) => (
+                  <option key={o.id} value={o.id} className="bg-walnut text-parchment">
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        )}
         {allBooks === undefined ? (
           <LanternWaiting />
         ) : allBooks.length === 0 ? (

@@ -73,6 +73,7 @@ async function reset(code: string | null, role: ShareRole) {
   await kvSet('shareMap', {});
   dirty.clear();
   await persistDirty();
+  setPending({ added: 0, updated: 0, removed: 0, key: '' });
 }
 
 export async function createLibrary(): Promise<string> {
@@ -113,6 +114,21 @@ function reallyChanged(key: string, next: unknown, prev: unknown): boolean {
   if (next instanceof Blob || prev instanceof Blob) return (next as Blob | undefined)?.size !== (prev as Blob | undefined)?.size;
   if (next && typeof next === 'object') return JSON.stringify(next) !== JSON.stringify(prev);
   return next !== prev;
+}
+
+/** Changes on the shared shelf that are waiting for someone to tap Apply. */
+export interface Pending {
+  added: number;
+  updated: number;
+  removed: number;
+  /** Changes when the waiting changes do, so "Later" only hides this batch. */
+  key: string;
+}
+let pending: Pending = { added: 0, updated: 0, removed: 0, key: '' };
+export const getPending = () => pending;
+function setPending(p: Pending) {
+  pending = p;
+  window.dispatchEvent(new CustomEvent('paper-lantern-pending'));
 }
 
 export interface SyncResult {
@@ -178,7 +194,7 @@ async function bringDown(blob: Blob, replacing?: { id: string; currentPage: numb
  *  - the owner's edits replace the copy everyone has, and the owner's deletions remove it;
  *  - a guest's own edits and deletions stay on the guest's phone.
  */
-export async function syncLibrary(onStatus: (s: string, progress?: number) => void): Promise<SyncResult> {
+export async function syncLibrary(onStatus: (s: string, progress?: number) => void, receive = true): Promise<SyncResult> {
   const code = await getShareCode();
   if (!code) throw new Error('Enter or create a library code first');
   const owner = (await getShareRole()) === 'owner';
@@ -191,6 +207,8 @@ export async function syncLibrary(onStatus: (s: string, progress?: number) => vo
   const locals = new Map((await db.books.toArray()).filter((b) => !b.isStarter).map((b) => [b.id, b]));
 
   const removedNow = new Set<string>();
+  const waiting = { added: 0, updated: 0, removed: 0 };
+  const keys: string[] = [];
   // 1. Books this device already knows are shared.
   for (const [sid, e] of Object.entries(map)) {
     const r = remote.get(sid);
@@ -208,6 +226,9 @@ export async function syncLibrary(onStatus: (s: string, progress?: number) => vo
           e.ver = res.version;
           dirty.delete(b.id);
         } else out.skipped.push(`${b.title} (too big to share)`);
+      } else if (!receive) {
+        waiting.removed++;
+        keys.push(`-${sid}`);
       } else {
         await deleteBook(b.id);
         delete map[sid];
@@ -231,6 +252,9 @@ export async function syncLibrary(onStatus: (s: string, progress?: number) => vo
         dirty.delete(b.id);
         out.updated++;
       } else out.skipped.push(`${b.title} (too big to share)`);
+    } else if (r.version > e.ver && !receive) {
+      waiting.updated++;
+      keys.push(`${sid}@${r.version}`);
     } else if (r.version > e.ver) {
       onStatus(`Updating “${r.title}”…`);
       e.local = await bringDown(await fetchZip(sid, r.title, code, r.parts), b);
@@ -262,7 +286,11 @@ export async function syncLibrary(onStatus: (s: string, progress?: number) => vo
 
   // 3. New books on the shared shelf.
   const todo = remoteList.filter((r) => !map[r.book_id] && !removedNow.has(r.book_id));
-  for (const [i, r] of todo.entries()) {
+  for (const r of receive ? [] : todo) {
+    waiting.added++;
+    keys.push(`+${r.book_id}`);
+  }
+  for (const [i, r] of (receive ? todo : []).entries()) {
     onStatus(`Getting “${r.title}” (${i + 1} of ${todo.length})…`, i / todo.length);
     map[r.book_id] = { local: await bringDown(await fetchZip(r.book_id, r.title, code, r.parts)), ver: r.version };
     out.downloaded++;
@@ -270,22 +298,25 @@ export async function syncLibrary(onStatus: (s: string, progress?: number) => vo
   }
   await saveMap(map);
   await persistDirty();
+  setPending({ ...waiting, key: keys.join() });
   return out;
 }
 
 // ---- Automatic syncing ------------------------------------------------------
 
-let running: Promise<SyncResult> | null = null;
+let running: { done: Promise<SyncResult>; receive: boolean } | null = null;
 let rerun = false;
 let lastRun = 0;
 
 /** One sync at a time; a request that arrives mid-sync triggers one more afterwards. */
-export function syncOnce(onStatus: (s: string, progress?: number) => void = () => {}): Promise<SyncResult> {
+export function syncOnce(onStatus: (s: string, progress?: number) => void = () => {}, receive = true): Promise<SyncResult> {
   if (running) {
+    // A background check can't stand in for a sync that should fetch books.
+    if (receive && !running.receive) return running.done.then(() => syncOnce(onStatus), () => syncOnce(onStatus));
     rerun = true;
-    return running;
+    return running.done;
   }
-  running = syncLibrary(onStatus).finally(() => {
+  const done = syncLibrary(onStatus, receive).finally(() => {
     running = null;
     lastRun = Date.now();
     if (rerun) {
@@ -293,15 +324,18 @@ export function syncOnce(onStatus: (s: string, progress?: number) => void = () =
       void autoSync();
     }
   });
-  return running;
+  running = { done, receive };
+  return done;
 }
 
-/** Quiet sync for the background: does nothing without a code, and swallows errors (offline etc.). */
+/**
+ * Quiet sync for the background: sends this device's changes and notes what is
+ * waiting to be received (see getPending). Does nothing without a code, and swallows errors (offline etc.). */
 export async function autoSync(minGapMs = 0) {
   if (Date.now() - lastRun < minGapMs) return;
   if (!(await getShareCode())) return;
   try {
-    const r = await syncOnce();
+    const r = await syncOnce(undefined, false);
     if (r.uploaded || r.downloaded || r.updated || r.removed) window.dispatchEvent(new CustomEvent('paper-lantern-synced', { detail: r }));
   } catch {
     /* try again next time */
@@ -309,7 +343,7 @@ export async function autoSync(minGapMs = 0) {
 }
 
 /**
- * Keep this device up to date by itself: sync when the app opens or comes back
+ * Check by itself: sync when the app opens or comes back
  * to the front, every 5 minutes while it's open, and shortly after a book is
  * added, edited or deleted here.
  */

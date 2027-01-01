@@ -216,7 +216,7 @@ interface KeepsakeManifest {
     cover?: string;
     customCover?: boolean;
     bookplate?: { ownerName: string; dedication: string; signature: string | null; page: number } | null;
-    trimMargin?: number;
+    trimMargin?: number | 'auto';
   };
   readingLog?: { dateRead: number; note?: string }[];
   pages: {
@@ -281,7 +281,7 @@ async function importKeepsake(m: KeepsakeManifest, read: (name: string, type?: s
     ...(m.book.customCover ? { customCover: true } : {}),
     tags: (m.book.tags ?? []).filter((t) => typeof t === 'string'),
     isFavorite: false,
-    ...([5, 10, 15].includes(m.book.trimMargin ?? 0) ? { trimMargin: m.book.trimMargin as Book['trimMargin'] } : {}),
+    ...(([5, 10, 15, 'auto'] as unknown[]).includes(m.book.trimMargin) ? { trimMargin: m.book.trimMargin as Book['trimMargin'] } : {}),
     ...(bp && bpPage
       ? {
           bookplate: {

@@ -8,10 +8,12 @@
  * 5. Edge snapping: for each side, sample along the rough edge and search along the
  *    normal for the strongest luminance gradient, then least-squares fit a line to
  *    those edge points (trimming outliers) and intersect neighbouring lines.
+ * With a plain surround, step 2 instead keeps whatever differs from that colour.
  * Returns normalised corners (TL, TR, BR, BL) or null when no confident page is found.
  */
 import type { Pt } from './homography';
 import { loadBitmap, sourceSize, closeSource } from '../lib/image';
+import { findContentRect } from '../lib/borders';
 
 const WORK = 320;
 
@@ -33,9 +35,43 @@ export async function detectPageCorners(blob: Blob): Promise<Pt[] | null> {
 }
 
 export function detectFromRGBA(data: Uint8ClampedArray, w: number, h: number): Pt[] | null {
+  // Around a black surround, "whatever isn't black" is the best clue. Otherwise look
+  // for a bright page first, so a page's own paper margin isn't mistaken for surround.
+  const surround = surroundColour(data, w, h);
+  const dark = !!surround && Math.max(...surround) < 70;
+  const bySurround = () => surround && partOfFrame(detectPage(data, w, h, surround));
+  const byBrightness = () => partOfFrame(detectPage(data, w, h, null));
+  return (dark ? bySurround() || byBrightness() : byBrightness() || bySurround()) || borderCorners(data, w, h);
+}
+
+/** A "page" that is the whole picture means nothing was found. */
+function partOfFrame(q: Pt[] | null): Pt[] | null {
+  return q && q.some(([x, y]) => Math.min(x, 1 - x) > 0.015 || Math.min(y, 1 - y) > 0.015) ? q : null;
+}
+
+function borderCorners(data: Uint8ClampedArray, w: number, h: number): Pt[] | null {
+  const r = findContentRect(data, w, h);
+  return r ? [[r.x, r.y], [r.x + r.w, r.y], [r.x + r.w, r.y + r.h], [r.x, r.y + r.h]] : null;
+}
+
+/** The colour around the edge of the picture, when most of that edge is one colour. */
+function surroundColour(data: Uint8ClampedArray, w: number, h: number): number[] | null {
+  const ring: number[] = [];
+  for (let x = 0; x < w; x++) ring.push(x, (h - 1) * w + x);
+  for (let y = 1; y < h - 1; y++) ring.push(y * w, y * w + w - 1);
+  const mid = [0, 1, 2].map((c) => ring.map((i) => data[i * 4 + c]).sort((a, b) => a - b)[ring.length >> 1]);
+  const near = ring.filter((i) => [0, 1, 2].every((c) => Math.abs(data[i * 4 + c] - mid[c]) < 32)).length;
+  return near / ring.length >= 0.7 ? mid : null;
+}
+
+function detectPage(data: Uint8ClampedArray, w: number, h: number, surround: number[] | null): Pt[] | null {
   const n = w * h;
   const lum = new Float32Array(n);
-  for (let i = 0; i < n; i++) lum[i] = 0.2126 * data[i * 4] + 0.7152 * data[i * 4 + 1] + 0.0722 * data[i * 4 + 2];
+  // With a known surround, "brightness" means distance from its colour.
+  for (let i = 0; i < n; i++)
+    lum[i] = surround
+      ? Math.min(255, Math.hypot(data[i * 4] - surround[0], data[i * 4 + 1] - surround[1], data[i * 4 + 2] - surround[2]))
+      : 0.2126 * data[i * 4] + 0.7152 * data[i * 4 + 1] + 0.0722 * data[i * 4 + 2];
   const L = boxBlur(boxBlur(lum, w, h, 2), w, h, 2);
 
   // Otsu threshold
@@ -57,6 +93,9 @@ export function detectFromRGBA(data: Uint8ClampedArray, w: number, h: number): P
       thr = t;
     }
   }
+
+  // Pages can differ only slightly from a white surround.
+  if (surround) thr = Math.max(14, Math.min(thr, 60));
 
   // Largest bright component (4-connected flood fill)
   const label = new Int32Array(n);
