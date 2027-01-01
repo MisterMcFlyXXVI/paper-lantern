@@ -5,6 +5,7 @@
  */
 import { getPages } from './db';
 import { freshBlob, patchBook } from './safeBlobs';
+import { cropTo } from '../lib/borders';
 import { closeSource, loadBitmap, makeThumbnail, sourceSize } from '../lib/image';
 
 /** Covers are a little larger than page thumbnails: they also fill the Continue Reading card. */
@@ -38,7 +39,10 @@ export async function setCoverFromPage(bookId: string, pageId: string) {
   const pages = await getPages(bookId);
   const page = pages.find((p) => p.id === pageId);
   if (!page) throw new Error('That page is no longer in the book');
-  const cover = await toCover(await freshBlob(page.imageBlob));
   const first = pages.find((p) => p.kind !== 'bookplate');
+  let picture = await freshBlob(page.imageBlob);
+  // The automatic cover is cropped as it's shown (lib/useCover); a chosen page is cropped here.
+  if (page.crop && first?.id !== pageId) picture = (await cropTo(picture, page.crop)).blob;
+  const cover = await toCover(picture);
   await patchBook(bookId, { ...cover, customCover: first?.id !== pageId, updatedAt: Date.now() });
 }

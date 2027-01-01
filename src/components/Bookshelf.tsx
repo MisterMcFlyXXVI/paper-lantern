@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db, dbState, deleteBook, resetLocalStorage, voicedBookIds, kvGet, kvSet, logBookRead } from '../db/db';
 import type { Book } from '../db/types';
 import { navigate } from '../lib/router';
-import { useObjectURL } from '../lib/useObjectURL';
+import { useCover } from '../lib/useCover';
 import { useViewport } from '../lib/useViewport';
 import { useSize } from '../lib/useSize';
 import { importZip } from '../db/zip';
@@ -45,14 +45,14 @@ const toggleFavorite = (b: Book) => patchBook(b.id, (cur) => ({ isFavorite: !cur
 
 /** The cover, standing on the shelf plank. */
 function BookCover({ book, voiced }: { book: Book; voiced: boolean }) {
-  const cover = useObjectURL(book.coverBlob);
+  const { url: cover, aspect } = useCover(book);
   return (
     <div className="book-standing">
       <button
         type="button"
         onClick={() => navigate({ name: 'reader', bookId: book.id })}
         className="relative block w-full overflow-hidden rounded-r-md rounded-l-sm bg-walnut-2 shadow-[5px_-2px_14px_rgba(0,0,0,0.45)] transition-transform active:scale-[0.98]"
-        style={{ aspectRatio: String(Math.max(0.6, Math.min(1.5, book.aspectRatio))) }}
+        style={{ aspectRatio: String(Math.max(0.6, Math.min(1.5, aspect))) }}
         aria-label={`Open ${book.title}`}
       >
         {cover && <img src={cover} alt="" className="h-full w-full object-cover" draggable={false} />}
@@ -447,7 +447,7 @@ export function Bookshelf() {
 
 /** "Continue Reading" hero: the most recently opened book, one tap to resume. */
 function ContinueCard({ book, theme }: { book: Book; theme: Theme }) {
-  const cover = useObjectURL(book.coverBlob);
+  const { url: cover, aspect } = useCover(book);
   const progress = book.pageCount > 1 ? book.currentPage / (book.pageCount - 1) : 0;
   const open = () => navigate({ name: 'reader', bookId: book.id });
   return (
@@ -457,7 +457,7 @@ function ContinueCard({ book, theme }: { book: Book; theme: Theme }) {
       <div className="relative shrink-0">
         {/* amber watercolor bloom behind the cover, like lantern light */}
         <span aria-hidden="true" className="pointer-events-none absolute -inset-4 rounded-full bg-[radial-gradient(closest-side,rgba(217,138,60,0.26),rgba(217,138,60,0))] [filter:url(#wash-bleed)]" />
-        <button type="button" onClick={open} aria-label={`Resume ${book.title}`} className="relative block w-20 overflow-hidden rounded-r-md rounded-l-sm shadow-[4px_8px_16px_rgba(74,53,32,0.35)] sm:w-24" style={{ aspectRatio: String(Math.max(0.6, Math.min(1.5, book.aspectRatio))) }}>
+        <button type="button" onClick={open} aria-label={`Resume ${book.title}`} className="relative block w-20 overflow-hidden rounded-r-md rounded-l-sm shadow-[4px_8px_16px_rgba(74,53,32,0.35)] sm:w-24" style={{ aspectRatio: String(Math.max(0.6, Math.min(1.5, aspect))) }}>
           {cover && <img src={cover} alt="" className="h-full w-full object-cover" />}
           <span className="absolute bottom-1 left-1 rounded-full bg-black/70 px-1.5 text-[10px] font-semibold tabular-nums text-[#f3c98a]">p. {book.currentPage + 1}</span>
         </button>
