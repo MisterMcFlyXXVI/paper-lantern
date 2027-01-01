@@ -59,7 +59,8 @@ export interface Book {
   trimMargin?: TrimMargin;
 }
 
-export type TrimMargin = 0 | 5 | 10 | 15;
+/** 'auto' finds white, black or grey scan borders on each page; numbers are a fixed percentage. */
+export type TrimMargin = 0 | 5 | 10 | 15 | 'auto';
 
 /** Phase 5: one entry in the "Books Read" log — an app book finished, or a physical book read. */
 export interface ReadingLog {

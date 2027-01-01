@@ -10,6 +10,8 @@ import type { Page } from '../db/types';
  */
 export function usePageURLs(pages: Page[] | undefined, wanted: number[]) {
   const cache = useRef(new Map<string, string>());
+  /** Which picture each URL was made from, so a re-cropped page gets a fresh one. */
+  const blobs = useRef(new Map<string, Blob>());
   const warm = useRef(new Map<string, HTMLImageElement>());
   const [, bump] = useState(0);
   const key = wanted.join(',');
@@ -22,7 +24,11 @@ export function usePageURLs(pages: Page[] | undefined, wanted: number[]) {
       const p = pages[i];
       if (!p) continue;
       keep.add(p.id);
-      if (!cache.current.has(p.id)) {
+      const old = cache.current.get(p.id);
+      if (!old || blobs.current.get(p.id) !== p.imageBlob) {
+        // The old URL is revoked a little later, after the new picture is on screen.
+        if (old) window.setTimeout(() => URL.revokeObjectURL(old), 1000);
+        blobs.current.set(p.id, p.imageBlob);
         const url = URL.createObjectURL(p.imageBlob);
         cache.current.set(p.id, url);
         const img = new Image();

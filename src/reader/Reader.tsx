@@ -18,6 +18,7 @@ import { PageTurnLayer, SpineCrease, StaticPage, TURN_FADE_MS, TURN_MS, type Tur
 import { NarrationPanel } from './NarrationPanel';
 import { playNarration, stopNarration, useNarrationState } from '../audio/voice';
 import { usePageURLs } from './usePageURLs';
+import { useAutoCrop } from './useAutoCrop';
 import { Spyglass } from './Spyglass';
 import { Filmstrip } from './Filmstrip';
 import { TheaterMode, requestFullscreen, exitFullscreen } from './TheaterMode';
@@ -35,7 +36,7 @@ interface Xf { s: number; x: number; y: number }
 
 export function Reader({ bookId }: { bookId: string }) {
   const book = useLiveQuery(() => db.books.get(bookId), [bookId]);
-  const [pages, setPages] = useState<Page[] | undefined>();
+  const [storedPages, setPages] = useState<Page[] | undefined>();
   const vp = useViewport();
   const stageRef = useRef<HTMLDivElement>(null);
   const pageEls = useRef<(HTMLImageElement | null)[]>([]);
@@ -63,6 +64,7 @@ export function Reader({ bookId }: { bookId: string }) {
   const wind = useWindDown();
   const [strip, setStrip] = useState(false);
   const trim: TrimMargin = book?.trimMargin ?? 0;
+  const pages = useAutoCrop(storedPages, trim === 'auto', book?.currentPage ?? 0);
   const lastLogged = useLiveQuery(() => lastLoggedRead(bookId), [bookId]);
   const loggedRecently = !!lastLogged && Date.now() - lastLogged < 12 * 3600 * 1000;
   // Read-Along: hands-free page turning (voice, then 1.2s, then the next page).
@@ -541,7 +543,7 @@ export function Reader({ bookId }: { bookId: string }) {
   return (
     <div
       className="scope-dark h-dvh-full relative overflow-hidden bg-espresso"
-      style={{ '--page-zoom': 1 / (1 - (2 * trim) / 100) } as React.CSSProperties}
+      style={{ '--page-zoom': trim === 'auto' ? 1 : 1 / (1 - (2 * trim) / 100) } as React.CSSProperties}
       onPointerMove={(e) => e.pointerType === 'mouse' && !theater && pokeHud()}
     >
       {/* Stage */}

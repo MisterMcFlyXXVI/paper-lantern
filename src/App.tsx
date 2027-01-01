@@ -7,6 +7,7 @@ import { Settings } from './components/Settings';
 import { PageManager } from './components/PageManager';
 import { Receiver } from './reader/Receiver';
 import { UpdatePrompt } from './components/UpdatePrompt';
+import { SyncPrompt } from './components/SyncPrompt';
 import { StorybookFilters } from './components/StorybookFilters';
 import { startAutoSync } from './db/share';
 
@@ -43,7 +44,13 @@ export default function App() {
       {route.name === 'pages' && <PageManager key={route.bookId} bookId={route.bookId} />}
       {route.name === 'settings' && <Settings />}
       {route.name === 'receiver' && <Receiver />}
-      {route.name !== 'receiver' && <UpdatePrompt />}
+      {/* Popups wait for a calm screen, never over a page being read or scanned. */}
+      {(route.name === 'shelf' || route.name === 'settings') && (
+        <>
+          <SyncPrompt />
+          <UpdatePrompt />
+        </>
+      )}
     </>
   );
 }
